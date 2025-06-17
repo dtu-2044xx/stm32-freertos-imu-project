@@ -219,3 +219,11 @@ B(Send data using SpaceWire protocol)
 A --> B --> A
 end
 ```
+
+# Installing MSYS2 on Windows
+
+1. Run `winget install -i MSYS2.MSYS2` in Powershell
+2. Open `C:\msys64\mingw64.exe`
+2. Run `pacman -Syu`
+3. Run `pacman -S --needed base-devel mingw-w64-x86_64-toolchain`
+4. Add `C:\msys64\usr\bin` and `C:\msys64\mingw64\bin` to PATH
