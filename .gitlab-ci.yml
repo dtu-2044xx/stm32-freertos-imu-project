@@ -1,4 +1,4 @@
-image: gcc:11
+image: gcc:10
 
 stages:
   - test
