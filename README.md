@@ -9,42 +9,43 @@ gantt
     Buffer: B1, 2025-06-25, 3d
 
     section Sensor
-    Read raw data from sensor with FIFO Interrupt: S1, 2025-06-17, 24h
+    Read raw data from sensor with FIFO Interrupt: active, S1, 2025-06-17, 48h
     Adjustable sensor configuration: S2, after I5, 12h
+    Gyroscope calibration: S3, after S1, 12h
    
     section Compute
-    Implement complementary filter:  C1, 2025-06-17, 12h
-    Implement Mahony/Madgwick: C2, after C1, 48h
+    Implement Mahony: active, C2, 2025-06-18, 48h
     Change algorithm command: C3, after I5, 12h
+    Initial orientation with accelerometer: C4, after C2, 12h
     
     section MCU IO
-    Send data out via USB CDC:  I1, 2025-06-17, 12h
-    Pack data: I3, after I1, 24h
-    Receive data via USB CDC: I2, after I3, 12h
+    Send data out via USB: done, I1, 2025-06-17, 12h
+    Pack data: done, I3, after I1, 12h
+    Receive data via USB: I2, after S1, 12h
     SpaceWire state machine: I4, after I2, 48h
     Monitor command handler: I5, after I4, 12h
 
     section App
-    Receive data via USB CDC:  A1, 2025-06-17, 12h
-    Frontend and backend: A6, after A1, 24h
-    3D rendering: A3, after A6, 12h
-    Pack data: A7, after A1, 24h
-    Send data out via USB CDC: A2, after A7, 12h
+    Receive data via USB:  done, A1, 2025-06-17, 12h
+    Frontend and backend: active, A6, after A1, 24h
+    3D rendering: active, A3, 2025-06-18, 24h
+    Pack data: A7, after S1, 24h
+    Send data out via USB: A2, after A7, 12h
     SpaceWire state machine: A4, after A2, 48h
     Send monitor commands: A5, after A4, 12h
 
     section RTOS
-    Sensor task: R1, after T1, 6h
+    Sensor task: R1, after S1, 6h
     Compute task: R2, after R1, 6h
-    Pack data task: R5, after I3, 6h
+    Pack data task: R5, after R2, 6h
     Send data task: R3, after R5, 6h
-    Receive data task: R4, after I2, 6h
+    Receive data task: R4, after R3, 6h
     Command parser task: R6, after R7, 12h
     Spacewire update: R7, after A4, 12h
     Sync tasks: after R4, 42h
 
     section Testing
-    Unity test pipeline: T1, 2025-06-17, 24h
+    Unity test pipeline: T1, 2025-06-17, 12h
     Make unit tests: T2, after T1, 5d
 
     section Report
