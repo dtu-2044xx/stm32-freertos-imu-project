@@ -5,7 +5,7 @@ UNITY_DIR = Unity/src
 TEST_DIR = Tests
 BUILD_DIR = build/test
 
-SRC_FILES = $(SRC_DIR)/test.c
+SRC_FILES = $(SRC_DIR)/spacewire.c
 UNITY_FILES = $(UNITY_DIR)/unity.c
 TEST_FILES = $(wildcard $(TEST_DIR)/*.c)
 
