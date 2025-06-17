@@ -1,0 +1,15 @@
+image: gcc:latest
+
+stages:
+  - test
+
+run_unit_tests:
+  stage: test
+
+  before_script:
+    - echo "Init Git Submodules"
+    - git submodule update --init --recursive
+  
+  script:
+    - echo "Compiling and running tests"
+    - make test
