@@ -1,0 +1,23 @@
+{
+  "name": "desktop-app",
+  "version": "1.0.0",
+  "description": "",
+  "repository": {
+    "type": "git",
+    "url": "https://gitlab.gbar.dtu.dk/30010-programming-project/30010-project.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "echo \\\"Error: no test specified\\\" && exit 1"
+  },
+  "devDependencies": {
+    "electron": "^36.4.0"
+  },
+  "dependencies": {
+    "serialport": "^13.0.0"
+  }
+}
