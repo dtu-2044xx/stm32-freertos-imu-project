@@ -3,26 +3,32 @@
 
 #include <stdint.h>
 
-// Special characters, all with correct parity bit
+// Special characters
 #define CommNULL    0x7F
 #define CommFCT     0x7E
 #define CommHeader  0x7D
 
-// Parity byte for data characters
-#define PARITY_ONE  0xFE
-#define PARITY_ZERO 0xFC
+// Packet format
+#define HEADERSIZE  3
+#define HEADERIDX   0
+#define TYPEIDX     1
+#define DATALENIDX  2
 
-// Function prototypes
-uint16_t convertByteToSWDataChar(uint8_t byte);
-uint8_t checkParity(uint16_t dataChar);
-uint8_t countOnesInByte(uint8_t byte);
-
+// Enums
 typedef enum {
     LISTENING,
     CONNECTING,
     RUNNING,
 } CommState;
 
+typedef enum {
+    LOG,
+    DEBUG,
+    QUATERNIONS,
+    MONITORCMD,
+} PacketType;
+
+// Structs
 typedef struct CommStateMachine {
     CommState state;
     size_t tokens;
@@ -32,7 +38,11 @@ typedef struct CommStateMachine {
     int8_t rxBuf[256];
 } CommStateMachine_t;
 
+// Function prototypes
+uint8_t countOnesInByte(uint8_t byte);
 void initStateMachine(CommStateMachine_t *csm);
 void updateStateMachine(CommStateMachine_t *csm, int8_t byte);
+uint8_t packData(uint8_t *in, size_t inLen, uint8_t *out, size_t outLen, PacketType type);
+uint8_t unpackLog(uint8_t *in, size_t inLen, char* out, size_t outLen);
 
 #endif /* _COMMUNICATION_H_ */

@@ -1,30 +1,4 @@
 #include "communication.h"
-#include <stdio.h>
-
-uint16_t convertByteToSWDataChar(uint8_t byte)
-{
-    uint16_t dataChar = 0;
-
-    uint8_t oneBitCount = countOnesInByte(byte);
-
-    if (oneBitCount % 2 == 0)
-    {
-        dataChar = ((uint16_t)PARITY_ONE << 8) | byte;
-    }
-    else
-    {
-        dataChar = ((uint16_t)PARITY_ZERO << 8) | byte;
-    }
-    return dataChar;
-}
-
-uint8_t checkParity(uint16_t dataChar)
-{
-    uint8_t upper = dataChar & 0x00FF;
-    uint8_t lower = dataChar >> 8;
-    uint8_t parityError = (countOnesInByte(upper) + countOnesInByte(lower)) % 2 == 0;
-    return !parityError;
-}
 
 uint8_t countOnesInByte(uint8_t byte)
 {
@@ -45,7 +19,7 @@ void initStateMachine(CommStateMachine_t *csm) {
     csm->packetSize = 0;
     csm->state = LISTENING;
     csm->tokens = 0;
-    for (uint8_t i=0; i<255; i++) {
+    for (size_t i=0; i<256; i++) {
         csm->rxBuf[i] = 0;
     }
 }
@@ -94,4 +68,35 @@ void updateStateMachine(CommStateMachine_t *csm, int8_t byte) {
         }
         break;
     }
+}
+
+uint8_t packData(uint8_t *in, size_t inLen, uint8_t *out, size_t outLen, PacketType type) {
+    // Error if out is too small
+    if (outLen < inLen + HEADERSIZE) {
+        return 1;
+    }
+
+    out[HEADERIDX] = CommHeader;
+    out[TYPEIDX] = type;
+    out[DATALENIDX] = inLen;
+
+    for (size_t i=0; i<inLen; i++) {
+        out[i + HEADERSIZE] = in[i];
+    }
+
+    return 0;
+}
+
+uint8_t unpackLog(uint8_t *in, size_t inLen, char* out, size_t outLen) {
+    // Error if out is too small
+    if (outLen < (inLen - HEADERSIZE)) {
+        return 1;
+    }
+
+    size_t dataLen = in[DATALENIDX];
+    for (size_t i=0; i<dataLen; i++) {
+        out[i] = (char) in[i + HEADERSIZE];
+    }
+
+    return 0;
 }
