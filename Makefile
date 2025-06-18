@@ -5,7 +5,7 @@ UNITY_DIR = Unity/src
 TEST_DIR = Tests
 BUILD_DIR = build/test
 
-SRC_FILES = $(SRC_DIR)/spacewire.c
+SRC_FILES = $(SRC_DIR)/communication.c
 UNITY_FILES = $(UNITY_DIR)/unity.c
 TEST_FILES = $(wildcard $(TEST_DIR)/*.c)
 
@@ -47,7 +47,7 @@ $(BUILD_DIR)/%.o: $(TEST_DIR)/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-test: all
+test: clean all
 	@echo "Running tests"
 	./$(TARGET)
 
