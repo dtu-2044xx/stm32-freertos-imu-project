@@ -8,6 +8,8 @@ void testInitStateMachine();
 void testUpdateStateMachine();
 void testPackData();
 void testUnpackLog();
+void testSqrtApproximation();
+void testMahony();
 
 int main() {
     UNITY_BEGIN();
@@ -17,6 +19,8 @@ int main() {
     RUN_TEST(testUpdateStateMachine);
     RUN_TEST(testPackData);
     RUN_TEST(testUnpackLog);
+    RUN_TEST(testSqrtApproximation);
+    RUN_TEST(testMahony);
 
     return UNITY_END();
 }
