@@ -82,13 +82,13 @@ void testUpdateStateMachine() {
 void testPackData() {
     uint8_t in1[4] = {0x64, 0x11, 0x14, 0x46};
     uint8_t out1[7];
-    TEST_ASSERT_EQUAL_UINT8(0, packData(in1, sizeof(in1), out1, sizeof(out1), QUATERNIONS));
+    TEST_ASSERT_EQUAL_UINT8(0, packData(in1, sizeof(in1), out1, sizeof(out1), QUATERNIONS_TYPE));
     uint8_t expected1[7] = {0x7D, 0x02, 0x04, 0x64, 0x11, 0x14, 0x46};
     TEST_ASSERT_EQUAL_UINT8_ARRAY(expected1, out1, sizeof(expected1));
 }
 
 void testUnpackLog() {
-    uint8_t in1[9] = {CommHeader, LOG, 0x06, 0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x00};
+    uint8_t in1[9] = {CommHeader, LOG_TYPE, 0x06, 0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x00};
     char out[6];
     TEST_ASSERT_EQUAL_UINT8(0, unpackLog(in1, sizeof(in1), out, sizeof(out)));
     TEST_ASSERT_EQUAL_STRING("Hello", out);

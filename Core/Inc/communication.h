@@ -2,6 +2,7 @@
 #define _COMMUNICATION_H_
 
 #include <stdint.h>
+#include <stddef.h>
 
 // Special characters
 #define CommNULL    0x7F
@@ -22,10 +23,10 @@ typedef enum {
 } CommState;
 
 typedef enum {
-    LOG,
-    DEBUG,
-    QUATERNIONS,
-    MONITORCMD,
+    LOG_TYPE,
+    DEBUG_TYPE,
+    QUATERNIONS_TYPE,
+    MONITORCMD_TYPE,
 } PacketType;
 
 // Structs
