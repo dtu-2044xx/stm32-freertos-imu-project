@@ -104,9 +104,9 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+  readAndPrintSensor();
   while (1)
   {
-    readAndPrintSensor();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
