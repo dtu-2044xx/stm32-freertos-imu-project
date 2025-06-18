@@ -1,5 +1,30 @@
 #include "io.h"
 #include <stdio.h>
+#include "ansi.h"
+
+#define GYRO_SENSITIVITY_FIXED  573
+#define ACCEL_SENSITIVITY_FIXED  4
+
+volatile uint8_t gSensorReady = 0;
+volatile int32_t offsetx = 0, offsety = 0, offsetz = 0;
+
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
+	if (GPIO_Pin == GPIO_PIN_10) {
+		gSensorReady = 1;
+	}
+}
+
+void printFix(int32_t i) {
+	// Prints a signed 16.16 fixed point number
+	if ((i & 0x80000000) != 0) { // Handle negative numbers
+		printf("-");
+		i = ~i + 1;
+	}
+	printf("%ld.%04ld", i >> 16, 10000 * (uint32_t)(i & 0xFFFF) >> 16);
+	// Print a maximum of 4 decimal digits to avoid overflow
+}
+
+
 
 int _write(int file, char *ptr, int len) {
     HAL_UART_Transmit(&huart2, (uint8_t*) ptr, len, HAL_MAX_DELAY);
@@ -73,15 +98,130 @@ void LSM9DS1Init() {
 	}
 }
 
-HAL_StatusTypeDef ReadGyro(int16_t *gx, int16_t *gy, int16_t *gz) {
+
+void printReadings(sensorReading_t sr){
+	gotoxy(5,2);
+	clreol();
+	printFix(sr.gx);
+
+	gotoxy(5,3);
+	clreol();
+	printFix(sr.gy);
+
+	gotoxy(5,4);
+	clreol();
+	printFix(sr.gz);
+
+	gotoxy(5,5);
+	clreol();
+	printFix(sr.ax);
+
+	gotoxy(5,6);
+	clreol();
+	printFix(sr.ay);
+
+	gotoxy(5,7);
+	clreol();
+	printFix(sr.az);
+}
+
+
+
+
+HAL_StatusTypeDef readSensor(uint8_t r, int16_t *x, int16_t *y, int16_t *z) {
 	HAL_StatusTypeDef status;
 	uint8_t buf[6];
 
-	status = HAL_I2C_Mem_Read(&hi2c1, (AG_I2C_ADDR << 1), OUT_X_L_G, 1, buf, 6, HAL_MAX_DELAY);
+	status = HAL_I2C_Mem_Read(&hi2c1, (AG_I2C_ADDR << 1), r, 1, buf, 6, HAL_MAX_DELAY);
 	if (status == HAL_OK) {
-		*gx = (int16_t)((buf[1] << 8) | buf[0]);
-		*gy = (int16_t)((buf[3] << 8) | buf[2]);
-		*gz = (int16_t)((buf[5] << 8) | buf[4]);
+		*x = (int16_t)((buf[1] << 8) | buf[0]);
+		*y = (int16_t)((buf[3] << 8) | buf[2]);
+		*z = (int16_t)((buf[5] << 8) | buf[4]);
 	}
 	return status;
+}
+
+HAL_StatusTypeDef readGyro(sensorReading_t *sr,sensorCalibration_t sc) {
+	int16_t x,y,z;
+	readSensor(OUT_X_L_G, &x,&y,&z);
+	sr->gx = ((int32_t)x)*GYRO_SENSITIVITY_FIXED-sc.x;
+	sr->gy = ((int32_t)y)*GYRO_SENSITIVITY_FIXED-sc.y;
+	sr->gz = ((int32_t)z)*GYRO_SENSITIVITY_FIXED-sc.z;
+}
+
+HAL_StatusTypeDef readAccel(sensorReading_t *sr) {
+	int16_t x,y,z;
+	readSensor(OUT_X_L_A, &x,&y,&z);
+	sr->ax = ((int32_t)x)*ACCEL_SENSITIVITY_FIXED;
+	sr->ay = ((int32_t)y)*ACCEL_SENSITIVITY_FIXED;
+	sr->az = ((int32_t)z)*ACCEL_SENSITIVITY_FIXED;
+}
+
+void printReadingOverhead(){
+  printf("Sensor Readins:");
+  gotoxy(0,2);
+  printf("GX:");
+  gotoxy(0,3);
+  printf("GY:");
+  gotoxy(0,4);
+  printf("GZ:");
+  gotoxy(0,5);
+  printf("AX:");
+  gotoxy(0,6);
+  printf("AY:");
+  gotoxy(0,7);
+  printf("AZ:");
+}
+
+void calibrate(sensorCalibration_t *sc){
+	sensorReading_t reading;
+	uint8_t i, samplesize, q;
+	int32_t x=0,y=0,z=0;
+	q = 6;
+	samplesize = 1<<q;
+	while(i<samplesize){
+		do{
+			gSensorReady = 0;
+			i++;
+			readGyro(&reading,*sc);
+			x+= reading.gx>>6;
+			y+= reading.gy>>6;
+			z+= reading.gz>>6;
+		}while(gSensorReady);
+	}
+	sc->x+= x;
+	sc->y+= y;
+	sc->z+= z;
+}
+
+void initCalibration(sensorCalibration_t *sc){
+	sc->x = 0;
+	sc->y = 0;
+	sc->z = 0;
+
+}
+
+void setUpSensor(){
+    AGWhoAmITest();
+    LSM9DS1Init();
+    clrscr();
+	printReadingOverhead();
+}
+
+
+
+void readAndPrintSensor(){
+	sensorCalibration_t calibration;
+	initCalibration(&calibration);
+	calibrate(&calibration);
+
+	while(1){
+		sensorReading_t reading;
+		do{
+			gSensorReady = 0;
+			readGyro(&reading, calibration);
+    		readAccel(&reading);
+			printReadings(reading);
+		}while(gSensorReady);
+	}
 }

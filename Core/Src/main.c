@@ -23,6 +23,7 @@
 /* USER CODE BEGIN Includes */
 #include "io.h"
 #include <stdio.h>
+#include "ansi.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -46,7 +47,7 @@ I2C_HandleTypeDef hi2c1;
 UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
-volatile uint8_t gSensorReady = 0;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -60,11 +61,7 @@ static void MX_I2C1_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
-	if (GPIO_Pin == GPIO_PIN_10) {
-		gSensorReady = 1;
-	}
-}
+
 /* USER CODE END 0 */
 
 /**
@@ -102,22 +99,14 @@ int main(void)
   HAL_Delay(500);
   printf("Done waiting\r\n");
 
-  AGWhoAmITest();
-  LSM9DS1Init();
-
-  int16_t gx, gy, gz;
-
+  setUpSensor();
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	  do {
-		 gSensorReady = 0;
-		 ReadGyro(&gx, &gy, &gz);
-		 printf("x: %6d; y: %6d; z: %6d\r\n", gx, gy, gz);
-	 } while (gSensorReady == 1);
+    readAndPrintSensor();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
