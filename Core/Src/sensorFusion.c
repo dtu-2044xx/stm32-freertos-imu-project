@@ -125,11 +125,11 @@ void mahony(struct sensorData sensorData, struct mahonyData* mahonyData) {
 }
 
 void printQuaternion(struct mahonyData mahonyData) {
-    printf("q0 (%d): ", mahonyData.q0); printFix(mahonyData.q0);
-    printf(".\tq1 (%d): ", mahonyData.q1); printFix(mahonyData.q1);
-    printf(".\tq2 (%d): ", mahonyData.q2); printFix(mahonyData.q2);
-    printf(".\tq3 (%d): ", mahonyData.q3); printFix(mahonyData.q3);
-    printf(".\n");
+    printf("q0 (%d): ", mahonyData.q0); printFix2012(mahonyData.q0);
+    printf("    q1 (%d): ", mahonyData.q1); printFix2012(mahonyData.q1);
+    printf("    q2 (%d): ", mahonyData.q2); printFix2012(mahonyData.q2);
+    printf("    q3 (%d): ", mahonyData.q3); printFix2012(mahonyData.q3);
+    printf("\n\r");
 }
 
 /// @brief Returns the inverse square root of a fixed point number

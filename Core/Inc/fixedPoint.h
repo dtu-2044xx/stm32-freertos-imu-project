@@ -6,6 +6,6 @@
 #define FIX12_MULT(a, b) ( (a)*(b) >> FIX12_SHIFT )
 #define FIX12_DIV(a, b) ( ((a) << FIX12_SHIFT) / b )
 
-void printFix(int32_t i);
+void printFix2012(int32_t i);
 
 #endif	// _FIXED_POINT_

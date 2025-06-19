@@ -2,7 +2,7 @@
 #include <stdio.h>
 
 /// Prints a signed 20.12 fixed point number
-void printFix(int32_t i) {
+void printFix2012(int32_t i) {
     // Handle negative numbers
     if ((i & 0x80000000) != 0) {
         printf("-");
