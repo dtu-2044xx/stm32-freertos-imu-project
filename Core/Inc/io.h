@@ -17,10 +17,11 @@
 #define CTRL_REG9		0x23
 
 #define OUT_X_L_G		0x18
-#define OUT_X_L_A      0x28
+#define OUT_X_L_A       0x28
+#define OUT_X_L_M       0x28
 
 typedef struct{
-	int32_t gx,gy,gz,ax,ay,az;
+	int32_t gx,gy,gz,ax,ay,az,mx,my,mz;
 }sensorReading_t;
 
 typedef struct{
@@ -31,6 +32,7 @@ void AGWhoAmITest();
 void LSM9DS1Init();
 HAL_StatusTypeDef readGyro(sensorReading_t *sr, sensorCalibration_t sc);
 HAL_StatusTypeDef readAccel(sensorReading_t *sr);
+HAL_StatusTypeDef readMag(sensorReading_t *sr);
 void printReadings(sensorReading_t sr);
 void readAndPrintSensor();
 void  setUpSensor();

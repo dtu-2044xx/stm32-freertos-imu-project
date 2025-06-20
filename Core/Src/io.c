@@ -4,6 +4,7 @@
 
 #define GYRO_SENSITIVITY_FIXED  573
 #define ACCEL_SENSITIVITY_FIXED  4
+#define MAG_SENSITIVITY_FIXED   9
 
 volatile uint8_t gSensorReady = 0;
 volatile int32_t offsetx = 0, offsety = 0, offsetz = 0;
@@ -57,6 +58,34 @@ void AGWhoAmITest() {
 	}
 }
 
+void MWhoAmITest() {
+	uint8_t agDeviceId = 0;
+	HAL_StatusTypeDef status;
+
+	status = HAL_I2C_IsDeviceReady(&hi2c1, (M_I2C_ADDR << 1), 2, 100);
+	if (status == HAL_OK) {
+		printf("M found at 0x%X\r\n", M_I2C_ADDR);
+
+		status = HAL_I2C_Mem_Read(&hi2c1, (M_I2C_ADDR << 1), WHO_AM_I_REG, 1, &agDeviceId, 1, HAL_MAX_DELAY);
+
+		if (status == HAL_OK) {
+			printf("Received WHO-AM-I value: 0x%X\r\n", agDeviceId);
+			printf("Expected WHO-AM-I value: 0x%X\r\n", WHO_AM_I_M_VAL);
+			if (agDeviceId == WHO_AM_I_M_VAL) {
+				printf("The values match\r\n");
+			} else {
+				printf("The values DO NOT match\r\n");
+			}
+		} else {
+			printf("Could not read from the WHO_AM_I register\r\n");
+		}
+	} else {
+		printf("M not found, likely a wiring issue\r\n");
+	}
+}
+
+
+
 void LSM9DS1Init() {
 	HAL_StatusTypeDef status;
 	uint8_t regVal;
@@ -80,6 +109,16 @@ void LSM9DS1Init() {
 					regVal = 0x00;
 					status = HAL_I2C_Mem_Write(&hi2c1, (AG_I2C_ADDR << 1), CTRL_REG9, 1, &regVal, 1, HAL_MAX_DELAY);
 					if (status == HAL_OK) {
+						regVal = 0x7C;
+    					status = HAL_I2C_Mem_Write(&hi2c1, (M_I2C_ADDR << 1), CTRL_REG6_XL, 1, &regVal, 1, HAL_MAX_DELAY);
+						if(status == HAL_OK){
+							regVal = 0x08;
+    						status = HAL_I2C_Mem_Write(&hi2c1, (M_I2C_ADDR << 1), CTRL_REG9, 1, &regVal, 1, HAL_MAX_DELAY);
+							if(status == HAL_OK){
+								regVal = 0x00;
+    							status = HAL_I2C_Mem_Write(&hi2c1, (M_I2C_ADDR << 1), CTRL_REG8, 1, &regVal, 1, HAL_MAX_DELAY);
+							}
+						}
 						printf("LSM9DS1 successfully configured\r\n");
 					} else {
 						printf("Could not enable FIFO\r\n");
@@ -123,12 +162,24 @@ void printReadings(sensorReading_t sr){
 	gotoxy(5,7);
 	clreol();
 	printFix(sr.az);
+
+	gotoxy(5,8);
+	clreol();
+	printFix(sr.gx);
+
+	gotoxy(5,9);
+	clreol();
+	printFix(sr.gy);
+
+	gotoxy(5,10);
+	clreol();
+	printFix(sr.gz);
 }
 
 
 
 
-HAL_StatusTypeDef readSensor(uint8_t r, int16_t *x, int16_t *y, int16_t *z) {
+HAL_StatusTypeDef readSensor(uint8_t addr, uint8_t r, int16_t *x, int16_t *y, int16_t *z) {
 	HAL_StatusTypeDef status;
 	uint8_t buf[6];
 
@@ -143,7 +194,7 @@ HAL_StatusTypeDef readSensor(uint8_t r, int16_t *x, int16_t *y, int16_t *z) {
 
 HAL_StatusTypeDef readGyro(sensorReading_t *sr,sensorCalibration_t sc) {
 	int16_t x,y,z;
-	readSensor(OUT_X_L_G, &x,&y,&z);
+	readSensor(AG_I2C_ADDR,OUT_X_L_G, &x,&y,&z);
 	sr->gx = ((int32_t)x)*GYRO_SENSITIVITY_FIXED-sc.x;
 	sr->gy = ((int32_t)y)*GYRO_SENSITIVITY_FIXED-sc.y;
 	sr->gz = ((int32_t)z)*GYRO_SENSITIVITY_FIXED-sc.z;
@@ -151,12 +202,19 @@ HAL_StatusTypeDef readGyro(sensorReading_t *sr,sensorCalibration_t sc) {
 
 HAL_StatusTypeDef readAccel(sensorReading_t *sr) {
 	int16_t x,y,z;
-	readSensor(OUT_X_L_A, &x,&y,&z);
+	readSensor(AG_I2C_ADDR, OUT_X_L_A, &x,&y,&z);
 	sr->ax = ((int32_t)x)*ACCEL_SENSITIVITY_FIXED;
 	sr->ay = ((int32_t)y)*ACCEL_SENSITIVITY_FIXED;
 	sr->az = ((int32_t)z)*ACCEL_SENSITIVITY_FIXED;
 }
 
+HAL_StatusTypeDef readMag(sensorReading_t *sr){
+	int16_t x,y,z;
+	readSensor(M_I2C_ADDR, OUT_X_L_M, &x,&y,&z);
+	sr->mx = ((int32_t)x)*MAG_SENSITIVITY_FIXED;
+	sr->my = ((int32_t)y)*MAG_SENSITIVITY_FIXED;
+	sr->mz = ((int32_t)z)*MAG_SENSITIVITY_FIXED;
+}
 void printReadingOverhead(){
   printf("Sensor Readins:");
   gotoxy(0,2);
@@ -171,6 +229,12 @@ void printReadingOverhead(){
   printf("AY:");
   gotoxy(0,7);
   printf("AZ:");
+  gotoxy(0,8);
+  printf("GX:");
+  gotoxy(0,9);
+  printf("GY:");
+  gotoxy(0,10);
+  printf("GZ:");
 }
 
 void calibrate(sensorCalibration_t *sc){
@@ -198,12 +262,14 @@ void initCalibration(sensorCalibration_t *sc){
 	sc->x = 0;
 	sc->y = 0;
 	sc->z = 0;
-
 }
 
 void setUpSensor(){
+	clrscr();
     AGWhoAmITest();
+	MWhoAmITest();
     LSM9DS1Init();
+	//HAL_Delay(5000);
     clrscr();
 	printReadingOverhead();
 }
@@ -221,6 +287,7 @@ void readAndPrintSensor(){
 			gSensorReady = 0;
 			readGyro(&reading, calibration);
     		readAccel(&reading);
+			readMag(&reading);
 			printReadings(reading);
 		}while(gSensorReady);
 	}
