@@ -22,9 +22,10 @@ void initStateMachine(CommStateMachine_t *csm) {
     for (size_t i=0; i<256; i++) {
         csm->rxBuf[i] = 0;
     }
+    csm->type = UNKNOWN_TYPE;
 }
 
-void updateStateMachine(CommStateMachine_t *csm, int8_t byte) {
+void updateStateMachine(CommStateMachine_t *csm, uint8_t byte) {
     switch (byte)
     {
     case CommNULL:
@@ -49,20 +50,25 @@ void updateStateMachine(CommStateMachine_t *csm, int8_t byte) {
         break;
 
     default:
-        if (csm->inPacket == 1) {
-            if (csm->packetSize == 0) {
-                // If we're inside a packet and the size is zero, then we're reading the size
-                csm->packetSize = (uint8_t) byte;
-                csm->bytesRead = 0;
-            } else {
-                // If we're inside a packet and we have a size, then we're reading data
-                csm->rxBuf[csm->bytesRead] = byte;
-                csm->bytesRead++;
-                if (csm->bytesRead == csm->packetSize) {
-                    // We're done reading
+        if (csm->inPacket == 1) { // We've read the Header
+            if (csm->type == UNKNOWN_TYPE) { 
+                csm->type = (PacketType) byte;
+            } else { // We've read the type
+                if (csm->packetSize == 0) {
+                    // If we're inside a packet and the size is zero, then we're reading the size
+                    csm->packetSize = (uint8_t) byte;
                     csm->bytesRead = 0;
-                    csm->packetSize = 0;
-                    csm->inPacket = 0;
+                } else {
+                    // If we're inside a packet and we have a size, then we're reading data
+                    csm->rxBuf[csm->bytesRead] = (int8_t) byte;
+                    csm->bytesRead++;
+                    if (csm->bytesRead == csm->packetSize) {
+                        // We're done reading
+                        csm->bytesRead = 0;
+                        csm->packetSize = 0;
+                        csm->inPacket = 0;
+                        csm->type = UNKNOWN_TYPE;
+                    }
                 }
             }
         }

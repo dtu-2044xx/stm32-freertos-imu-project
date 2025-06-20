@@ -52,8 +52,8 @@ void testUpdateStateMachine() {
     TEST_ASSERT_EQUAL(RUNNING, csm.state);
     TEST_ASSERT_EQUAL_UINT8(1, csm.inPacket);
     
-    //                       H     E     L     L     O     \0
-    char packet1[7] = {0x06, 0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x00};
+    //                 Type  Size  H     E     L     L     O     \0
+    char packet1[8] = {0x01, 0x06, 0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x00};
     for (size_t i=0; i<sizeof(packet1); i++) {
         updateStateMachine(&csm, packet1[i]);
     }
@@ -61,10 +61,12 @@ void testUpdateStateMachine() {
     TEST_ASSERT_EQUAL_UINT8(0, csm.bytesRead);
     TEST_ASSERT_EQUAL_UINT8(0, csm.inPacket);
     TEST_ASSERT_EQUAL_UINT8(0, csm.packetSize);
-
+    
     memset(csm.rxBuf, 0, sizeof(csm.rxBuf));
-
-    int8_t packet2[6] = {0x7D, 0x04, 0x64, 0x11, 0x14, 0x46};
+    
+    uint8_t data2[4] = {0x64, 0x11, 0x14, 0x46};
+    uint8_t packet2[7];
+    packData(data2, sizeof(data2), packet2, sizeof(packet2), QUATERNIONS_TYPE);
     for (size_t i=0; i<sizeof(packet2); i++) {
         updateStateMachine(&csm, packet2[i]);
         if (i == 0) {
@@ -83,7 +85,7 @@ void testPackData() {
     uint8_t in1[4] = {0x64, 0x11, 0x14, 0x46};
     uint8_t out1[7];
     TEST_ASSERT_EQUAL_UINT8(0, packData(in1, sizeof(in1), out1, sizeof(out1), QUATERNIONS_TYPE));
-    uint8_t expected1[7] = {0x7D, 0x02, 0x04, 0x64, 0x11, 0x14, 0x46};
+    uint8_t expected1[7] = {CommHeader, QUATERNIONS_TYPE, 0x04, 0x64, 0x11, 0x14, 0x46};
     TEST_ASSERT_EQUAL_UINT8_ARRAY(expected1, out1, sizeof(expected1));
 }
 

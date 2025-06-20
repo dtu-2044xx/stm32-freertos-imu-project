@@ -20,13 +20,16 @@ typedef enum {
     LISTENING,
     CONNECTING,
     RUNNING,
+    STATE_COUNT,
 } CommState;
 
 typedef enum {
+    UNKNOWN_TYPE,
     LOG_TYPE,
     DEBUG_TYPE,
     QUATERNIONS_TYPE,
     MONITORCMD_TYPE,
+    PACKET_COUNT,
 } PacketType;
 
 // Structs
@@ -34,6 +37,7 @@ typedef struct CommStateMachine {
     CommState state;
     size_t tokens;
     uint8_t inPacket;
+    PacketType type;
     uint8_t packetSize;
     uint8_t bytesRead;
     int8_t rxBuf[256];
@@ -42,7 +46,7 @@ typedef struct CommStateMachine {
 // Function prototypes
 uint8_t countOnesInByte(uint8_t byte);
 void initStateMachine(CommStateMachine_t *csm);
-void updateStateMachine(CommStateMachine_t *csm, int8_t byte);
+void updateStateMachine(CommStateMachine_t *csm, uint8_t byte);
 uint8_t packData(uint8_t *in, size_t inLen, uint8_t *out, size_t outLen, PacketType type);
 uint8_t unpackLog(uint8_t *in, size_t inLen, char* out, size_t outLen);
 
