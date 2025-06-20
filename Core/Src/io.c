@@ -5,7 +5,7 @@
 #define GYRO_SENSITIVITY_FIXED  573
 #define ACCEL_SENSITIVITY_FIXED  4
 
-sensorCalibration_t calibration;
+sensorCalibration_t calibration = {0, 0, 0};
 
 void printFix(int32_t i) {
 	// Prints a signed 16.16 fixed point number
@@ -86,33 +86,32 @@ void LSM9DS1Init(I2C_HandleTypeDef *hi2c1) {
 
 
 void printReadings(sensorReading_t sr){
-	gotoxy(5,2);
-	clreol();
 	printFix(sr.gx);
+	printf("\r\n");
 
-	gotoxy(5,3);
-	clreol();
 	printFix(sr.gy);
+	printf("\r\n");
 
-	gotoxy(5,4);
-	clreol();
 	printFix(sr.gz);
+	printf("\r\n");
 
-	gotoxy(5,5);
-	clreol();
 	printFix(sr.ax);
+	printf("\r\n");
 
-	gotoxy(5,6);
-	clreol();
 	printFix(sr.ay);
+	printf("\r\n");
 
-	gotoxy(5,7);
-	clreol();
 	printFix(sr.az);
+	printf("\r\n");
+	printf("\r\n");
+	printf("\r\n");
 }
 
-
-
+/// Clear interrupt flag from the sensor by performing a read. This is useful in cases where a sample has been made before a task has started.
+void clearInterruptFlag(I2C_HandleTypeDef *hi2c) {
+	uint8_t buf[1];
+	HAL_I2C_Mem_Read(hi2c, (AG_I2C_ADDR << 1), OUT_X_L_G, 1, buf, 1, HAL_MAX_DELAY);
+}
 
 HAL_StatusTypeDef readSensor(I2C_HandleTypeDef *hi2c1, uint8_t r, int16_t *x, int16_t *y, int16_t *z) {
 	HAL_StatusTypeDef status;
@@ -159,34 +158,13 @@ void printReadingOverhead(){
   printf("AZ:");
 }
 
-void calibrate(I2C_HandleTypeDef *hi2c1){
-	sensorReading_t reading;
-	uint8_t i, samplesize, q;
-	int32_t x=0,y=0,z=0;
-	q = 6;
-	samplesize = 1<<q;
-	while(i<samplesize){
-		i++;
-		readGyro(hi2c1, &reading);
-		x+= reading.gx>>6;
-		y+= reading.gy>>6;
-		z+= reading.gz>>6;
-	}
-	calibration.x+= x;
-	calibration.y+= y;
-	calibration.z+= z;
-}
-
-void initCalibration(){
-	calibration.x = 0;
-	calibration.y = 0;
-	calibration.z = 0;
-
-}
-
 void setUpSensor(I2C_HandleTypeDef *hi2c1) {
-    AGWhoAmITest(hi2c1);
+	AGWhoAmITest(hi2c1);
     LSM9DS1Init(hi2c1);
-	initCalibration();
-	calibrate(hi2c1);
+}
+
+void setCalibration(int32_t x, int32_t y, int32_t z) {
+	calibration.x = x;
+	calibration.y = y;
+	calibration.z = z;
 }

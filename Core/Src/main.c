@@ -56,10 +56,22 @@ const osThreadAttr_t computeTask_attributes = {
   .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
+/* Definitions for calibrationTask */
+osThreadId_t calibrationTaskHandle;
+const osThreadAttr_t calibrationTask_attributes = {
+  .name = "calibrationTask",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityHigh,
+};
 /* Definitions for sensorReadingQ */
 osMessageQueueId_t sensorReadingQHandle;
 const osMessageQueueAttr_t sensorReadingQ_attributes = {
   .name = "sensorReadingQ"
+};
+/* Definitions for calibrationSemaphore */
+osSemaphoreId_t calibrationSemaphoreHandle;
+const osSemaphoreAttr_t calibrationSemaphore_attributes = {
+  .name = "calibrationSemaphore"
 };
 /* USER CODE BEGIN PV */
 
@@ -71,6 +83,7 @@ static void MX_GPIO_Init(void);
 static void MX_USART2_UART_Init(void);
 static void MX_I2C1_Init(void);
 void startComputeTask(void *argument);
+void calibrateSensor(void *argument);
 
 /* USER CODE BEGIN PFP */
 
@@ -130,6 +143,10 @@ int main(void)
   /* add mutexes, ... */
   /* USER CODE END RTOS_MUTEX */
 
+  /* Create the semaphores(s) */
+  /* creation of calibrationSemaphore */
+  calibrationSemaphoreHandle = osSemaphoreNew(1, 0, &calibrationSemaphore_attributes);
+
   /* USER CODE BEGIN RTOS_SEMAPHORES */
   /* add semaphores, ... */
   /* USER CODE END RTOS_SEMAPHORES */
@@ -150,6 +167,8 @@ int main(void)
   /* creation of computeTask */
   computeTaskHandle = osThreadNew(startComputeTask, NULL, &computeTask_attributes);
 
+  /* creation of calibrationTask */
+  calibrationTaskHandle = osThreadNew(calibrateSensor, NULL, &calibrationTask_attributes);
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
   /* USER CODE END RTOS_THREADS */
@@ -367,12 +386,12 @@ void startComputeTask(void *argument)
 {
   /* USER CODE BEGIN 5 */
   /* Infinite loop */
-	osStatus_t status;
+  osSemaphoreAcquire(calibrationSemaphoreHandle, osWaitForever);
+  osStatus_t status;
   sensorReading_t reading;
   for(;;)
   {
     status = osMessageQueueGet(sensorReadingQHandle, &reading, NULL, osWaitForever);
-
     if (status == osOK) {
       //printReadings(reading);
       struct sensorData sd = {
@@ -392,6 +411,36 @@ void startComputeTask(void *argument)
     }
   }
   /* USER CODE END 5 */
+}
+
+/* USER CODE BEGIN Header_calibrateSensor */
+/**
+* @brief Function implementing the calibrationTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_calibrateSensor */
+void calibrateSensor(void *argument)
+{
+  /* USER CODE BEGIN calibrateSensor */
+  sensorReading_t reading;
+	int32_t x = 0, y = 0, z = 0;
+	uint8_t q = 6;
+  clearInterruptFlag(&hi2c1);
+  for (uint8_t i = 0; i < 1 << q; i++) {
+    if (osMessageQueueGet(sensorReadingQHandle, &reading, NULL, osWaitForever) != osOK) {
+      i--;
+      continue;
+    }
+		x += reading.gx >> q;
+		y += reading.gy >> q;
+		z += reading.gz >> q;
+	}
+  setCalibration(x, y, z);
+  osSemaphoreRelease(calibrationSemaphoreHandle);
+  osThreadExit();
+  /* Infinite loop */
+  /* USER CODE END calibrateSensor */
 }
 
 /**

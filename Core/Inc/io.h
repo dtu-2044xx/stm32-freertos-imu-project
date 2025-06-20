@@ -29,9 +29,11 @@ typedef struct{
 
 void AGWhoAmITest(I2C_HandleTypeDef *hi2c1);
 void LSM9DS1Init(I2C_HandleTypeDef *hi2c1);
+void clearInterruptFlag(I2C_HandleTypeDef *hi2c);
 void readGyro(I2C_HandleTypeDef *hi2c1, sensorReading_t *sr);
 void readAccel(I2C_HandleTypeDef *hi2c1, sensorReading_t *sr);
 void printReadings(sensorReading_t sr);
-void  setUpSensor(I2C_HandleTypeDef *hi2c1);
+void setUpSensor(I2C_HandleTypeDef *hi2c1);
+void setCalibration(int32_t x, int32_t y, int32_t z);
 
 #endif /* _IO_H_ */
