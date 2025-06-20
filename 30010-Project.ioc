@@ -2,9 +2,8 @@
 CAD.formats=
 CAD.pinconfig=
 CAD.provider=
-FREERTOS.BinarySemaphores01=sensorDataReady,Dynamic,NULL
 FREERTOS.FootprintOK=true
-FREERTOS.IPParameters=Tasks01,Queues01,FootprintOK,BinarySemaphores01
+FREERTOS.IPParameters=Tasks01,Queues01,FootprintOK
 FREERTOS.Queues01=sensorReadingQ,16,sensorReading_t,0,Dynamic,NULL,NULL
 FREERTOS.Tasks01=computeTask,24,128,startComputeTask,Default,NULL,Dynamic,NULL,NULL
 File.Version=6

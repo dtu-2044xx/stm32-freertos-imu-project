@@ -61,11 +61,6 @@ osMessageQueueId_t sensorReadingQHandle;
 const osMessageQueueAttr_t sensorReadingQ_attributes = {
   .name = "sensorReadingQ"
 };
-/* Definitions for sensorDataReady */
-osSemaphoreId_t sensorDataReadyHandle;
-const osSemaphoreAttr_t sensorDataReady_attributes = {
-  .name = "sensorDataReady"
-};
 /* USER CODE BEGIN PV */
 
 /* USER CODE END PV */
@@ -134,10 +129,6 @@ int main(void)
   /* USER CODE BEGIN RTOS_MUTEX */
   /* add mutexes, ... */
   /* USER CODE END RTOS_MUTEX */
-
-  /* Create the semaphores(s) */
-  /* creation of sensorDataReady */
-  sensorDataReadyHandle = osSemaphoreNew(1, 1, &sensorDataReady_attributes);
 
   /* USER CODE BEGIN RTOS_SEMAPHORES */
   /* add semaphores, ... */
