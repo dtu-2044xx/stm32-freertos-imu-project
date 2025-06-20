@@ -18,12 +18,15 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "cmsis_os.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "io.h"
 #include <stdio.h>
 #include "ansi.h"
+#include "sensorFusion.h"
+#include "fixedPoint.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -46,6 +49,30 @@ I2C_HandleTypeDef hi2c1;
 
 UART_HandleTypeDef huart2;
 
+/* Definitions for defaultTask */
+osThreadId_t defaultTaskHandle;
+const osThreadAttr_t defaultTask_attributes = {
+  .name = "defaultTask",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityNormal,
+};
+/* Definitions for computeTask */
+osThreadId_t computeTaskHandle;
+const osThreadAttr_t computeTask_attributes = {
+  .name = "computeTask",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityLow,
+};
+/* Definitions for sensorReadingQ */
+osMessageQueueId_t sensorReadingQHandle;
+const osMessageQueueAttr_t sensorReadingQ_attributes = {
+  .name = "sensorReadingQ"
+};
+/* Definitions for sensorDataReady */
+osSemaphoreId_t sensorDataReadyHandle;
+const osSemaphoreAttr_t sensorDataReady_attributes = {
+  .name = "sensorDataReady"
+};
 /* USER CODE BEGIN PV */
 
 /* USER CODE END PV */
@@ -55,6 +82,9 @@ void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_USART2_UART_Init(void);
 static void MX_I2C1_Init(void);
+void StartDefaultTask(void *argument);
+void startComputeTask(void *argument);
+
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -102,9 +132,53 @@ int main(void)
   setUpSensor();
   /* USER CODE END 2 */
 
+  /* Init scheduler */
+  osKernelInitialize();
+
+  /* USER CODE BEGIN RTOS_MUTEX */
+  /* add mutexes, ... */
+  /* USER CODE END RTOS_MUTEX */
+
+  /* Create the semaphores(s) */
+  /* creation of sensorDataReady */
+  sensorDataReadyHandle = osSemaphoreNew(1, 1, &sensorDataReady_attributes);
+
+  /* USER CODE BEGIN RTOS_SEMAPHORES */
+  /* add semaphores, ... */
+  /* USER CODE END RTOS_SEMAPHORES */
+
+  /* USER CODE BEGIN RTOS_TIMERS */
+  /* start timers, add new ones, ... */
+  /* USER CODE END RTOS_TIMERS */
+
+  /* Create the queue(s) */
+  /* creation of sensorReadingQ */
+  sensorReadingQHandle = osMessageQueueNew (16, sizeof(sensorReading_t), &sensorReadingQ_attributes);
+
+  /* USER CODE BEGIN RTOS_QUEUES */
+  /* add queues, ... */
+  /* USER CODE END RTOS_QUEUES */
+
+  /* Create the thread(s) */
+  /* creation of defaultTask */
+  defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
+
+  /* creation of computeTask */
+  computeTaskHandle = osThreadNew(startComputeTask, NULL, &computeTask_attributes);
+
+  /* USER CODE BEGIN RTOS_THREADS */
+  /* add threads, ... */
+  /* USER CODE END RTOS_THREADS */
+
+  /* USER CODE BEGIN RTOS_EVENTS */
+  /* add events, ... */
+  /* USER CODE END RTOS_EVENTS */
+
+  /* Start scheduler */
+  osKernelStart();
+  /* We should never get here as control is now taken by the scheduler */
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  readAndPrintSensor();
   while (1)
   {
     /* USER CODE END WHILE */
@@ -282,7 +356,7 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
   /* EXTI interrupt init*/
-  HAL_NVIC_SetPriority(EXTI15_10_IRQn, 0, 0);
+  HAL_NVIC_SetPriority(EXTI15_10_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
 
 /* USER CODE BEGIN MX_GPIO_Init_2 */
@@ -292,6 +366,80 @@ static void MX_GPIO_Init(void)
 /* USER CODE BEGIN 4 */
 
 /* USER CODE END 4 */
+
+/* USER CODE BEGIN Header_StartDefaultTask */
+/**
+  * @brief  Function implementing the defaultTask thread.
+  * @param  argument: Not used
+  * @retval None
+  */
+/* USER CODE END Header_StartDefaultTask */
+void StartDefaultTask(void *argument)
+{
+  /* USER CODE BEGIN 5 */
+  /* Infinite loop */
+    readAndPrintSensor();
+  /* USER CODE END 5 */
+}
+
+/* USER CODE BEGIN Header_startComputeTask */
+/**
+* @brief Function implementing the computeTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_startComputeTask */
+void startComputeTask(void *argument)
+{
+  /* USER CODE BEGIN startComputeTask */
+  /* Infinite loop */
+  osStatus_t status;
+  sensorReading_t reading;
+  for(;;)
+  {
+    status = osMessageQueueGet(sensorReadingQHandle, &reading, NULL, osWaitForever);
+
+    if (status == osOK) {
+      //printReadings(reading);
+      struct sensorData sd = {
+        .accelerometerX = reading.ax,
+        .accelerometerY = reading.ay,
+        .accelerometerZ = reading.az,
+        .gyroscopeX = reading.gx,
+        .gyroscopeY = reading.gy,
+        .gyroscopeZ = reading.gz,
+        .magnemometerX = 0,
+        .magnemometerY = 0,
+        .magnemometerZ = 0,
+      };
+      struct mahonyData md = {1<<FIX12_SHIFT, 0, 0, 0, 0, 0};
+      mahony(sd,&md);
+      printQuaternion(md);
+    }
+  }
+  /* USER CODE END startComputeTask */
+}
+
+/**
+  * @brief  Period elapsed callback in non blocking mode
+  * @note   This function is called  when TIM6 interrupt took place, inside
+  * HAL_TIM_IRQHandler(). It makes a direct call to HAL_IncTick() to increment
+  * a global variable "uwTick" used as application time base.
+  * @param  htim : TIM handle
+  * @retval None
+  */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  /* USER CODE BEGIN Callback 0 */
+
+  /* USER CODE END Callback 0 */
+  if (htim->Instance == TIM6) {
+    HAL_IncTick();
+  }
+  /* USER CODE BEGIN Callback 1 */
+
+  /* USER CODE END Callback 1 */
+}
 
 /**
   * @brief  This function is executed in case of error occurrence.

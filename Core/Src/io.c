@@ -7,11 +7,13 @@
 
 volatile uint8_t gSensorReady = 0;
 volatile int32_t offsetx = 0, offsety = 0, offsetz = 0;
+sensorCalibration_t calibration;
 
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
-	if (GPIO_Pin == GPIO_PIN_10) {
-		gSensorReady = 1;
-	}
+	sensorReading_t reading;
+	readGyro(&reading, calibration);
+	readAccel(&reading);
+	osMessageQueuePut(sensorReadingQHandle, &reading, 0, 0);
 }
 
 void printFix(int32_t i) {
@@ -158,7 +160,7 @@ HAL_StatusTypeDef readAccel(sensorReading_t *sr) {
 }
 
 void printReadingOverhead(){
-  printf("Sensor Readins:");
+  printf("Sensor Readings:");
   gotoxy(0,2);
   printf("GX:");
   gotoxy(0,3);
@@ -211,17 +213,11 @@ void setUpSensor(){
 
 
 void readAndPrintSensor(){
-	sensorCalibration_t calibration;
 	initCalibration(&calibration);
 	calibrate(&calibration);
 
-	while(1){
-		sensorReading_t reading;
-		do{
-			gSensorReady = 0;
-			readGyro(&reading, calibration);
-    		readAccel(&reading);
-			printReadings(reading);
-		}while(gSensorReady);
+	for (;;) {
+		osSemaphoreAcquire(sensorDataReadyHandle, osWaitForever);
+		
 	}
 }
