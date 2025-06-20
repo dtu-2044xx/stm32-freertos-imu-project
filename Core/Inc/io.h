@@ -27,12 +27,11 @@ typedef struct{
     int32_t x,y,z;
 }sensorCalibration_t;
 
-void AGWhoAmITest();
-void LSM9DS1Init();
-HAL_StatusTypeDef readGyro(sensorReading_t *sr, sensorCalibration_t sc);
-HAL_StatusTypeDef readAccel(sensorReading_t *sr);
+void AGWhoAmITest(I2C_HandleTypeDef *hi2c1);
+void LSM9DS1Init(I2C_HandleTypeDef *hi2c1);
+void readGyro(I2C_HandleTypeDef *hi2c1, sensorReading_t *sr);
+void readAccel(I2C_HandleTypeDef *hi2c1, sensorReading_t *sr);
 void printReadings(sensorReading_t sr);
-void readAndPrintSensor();
-void  setUpSensor();
+void  setUpSensor(I2C_HandleTypeDef *hi2c1);
 
 #endif /* _IO_H_ */

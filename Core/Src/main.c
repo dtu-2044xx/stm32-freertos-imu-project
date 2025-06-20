@@ -83,7 +83,10 @@ void startComputeTask(void *argument);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
+int _write(int file, char *ptr, int len) {
+    HAL_UART_Transmit(&huart2, (uint8_t*) ptr, len, HAL_MAX_DELAY);
+    return len;
+}
 /* USER CODE END 0 */
 
 /**
@@ -122,7 +125,7 @@ int main(void)
   HAL_Delay(500);
   printf("Done waiting\r\n");
 
-  setUpSensor();
+  setUpSensor(&hi2c1);
   /* USER CODE END 2 */
 
   /* Init scheduler */
@@ -354,7 +357,12 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
-
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
+	sensorReading_t reading;
+	readGyro(&hi2c1, &reading);
+	readAccel(&hi2c1, &reading);
+	osMessageQueuePut(sensorReadingQHandle, &reading, 0, 0);
+}
 /* USER CODE END 4 */
 
 /* USER CODE BEGIN Header_startComputeTask */

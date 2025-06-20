@@ -5,16 +5,7 @@
 #define GYRO_SENSITIVITY_FIXED  573
 #define ACCEL_SENSITIVITY_FIXED  4
 
-volatile uint8_t gSensorReady = 0;
-volatile int32_t offsetx = 0, offsety = 0, offsetz = 0;
 sensorCalibration_t calibration;
-
-void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
-	sensorReading_t reading;
-	readGyro(&reading, calibration);
-	readAccel(&reading);
-	osMessageQueuePut(sensorReadingQHandle, &reading, 0, 0);
-}
 
 void printFix(int32_t i) {
 	// Prints a signed 16.16 fixed point number
@@ -26,22 +17,15 @@ void printFix(int32_t i) {
 	// Print a maximum of 4 decimal digits to avoid overflow
 }
 
-
-
-int _write(int file, char *ptr, int len) {
-    HAL_UART_Transmit(&huart2, (uint8_t*) ptr, len, HAL_MAX_DELAY);
-    return len;
-}
-
-void AGWhoAmITest() {
+void AGWhoAmITest(I2C_HandleTypeDef *hi2c1) {
 	uint8_t agDeviceId = 0;
 	HAL_StatusTypeDef status;
 
-	status = HAL_I2C_IsDeviceReady(&hi2c1, (AG_I2C_ADDR << 1), 2, 100);
+	status = HAL_I2C_IsDeviceReady(hi2c1, (AG_I2C_ADDR << 1), 2, 100);
 	if (status == HAL_OK) {
 		printf("AG found at 0x%X\r\n", AG_I2C_ADDR);
 
-		status = HAL_I2C_Mem_Read(&hi2c1, (AG_I2C_ADDR << 1), WHO_AM_I_REG, 1, &agDeviceId, 1, HAL_MAX_DELAY);
+		status = HAL_I2C_Mem_Read(hi2c1, (AG_I2C_ADDR << 1), WHO_AM_I_REG, 1, &agDeviceId, 1, HAL_MAX_DELAY);
 
 		if (status == HAL_OK) {
 			printf("Received WHO-AM-I value: 0x%X\r\n", agDeviceId);
@@ -59,28 +43,28 @@ void AGWhoAmITest() {
 	}
 }
 
-void LSM9DS1Init() {
+void LSM9DS1Init(I2C_HandleTypeDef *hi2c1) {
 	HAL_StatusTypeDef status;
 	uint8_t regVal;
 
 	// Configure Gyro with ODR = 119Hz and FS = +/- 245 dps
 	regVal = 0x40;
-	status = HAL_I2C_Mem_Write(&hi2c1, (AG_I2C_ADDR << 1), CTRL_REG1_G, 1, &regVal, 1, HAL_MAX_DELAY);
+	status = HAL_I2C_Mem_Write(hi2c1, (AG_I2C_ADDR << 1), CTRL_REG1_G, 1, &regVal, 1, HAL_MAX_DELAY);
 	if (status == HAL_OK) {
 		// Configure Accel with ODR = 119Hz and FS = +/- 2g
-		status = HAL_I2C_Mem_Write(&hi2c1, (AG_I2C_ADDR << 1), CTRL_REG6_XL, 1, &regVal, 1, HAL_MAX_DELAY);
+		status = HAL_I2C_Mem_Write(hi2c1, (AG_I2C_ADDR << 1), CTRL_REG6_XL, 1, &regVal, 1, HAL_MAX_DELAY);
 		if (status == HAL_OK) {
 			// Configure interrupt signal
 			regVal = 0x04;
-			status = HAL_I2C_Mem_Write(&hi2c1, (AG_I2C_ADDR << 1), CTRL_REG8, 1, &regVal, 1, HAL_MAX_DELAY);
+			status = HAL_I2C_Mem_Write(hi2c1, (AG_I2C_ADDR << 1), CTRL_REG8, 1, &regVal, 1, HAL_MAX_DELAY);
 			if (status == HAL_OK) {
 				// Enable Gyro Data-Ready interrupt on pin INT1
 				regVal = 0x02;
-				status = HAL_I2C_Mem_Write(&hi2c1, (AG_I2C_ADDR << 1), INT1_CTRL, 1, &regVal, 1, HAL_MAX_DELAY);
+				status = HAL_I2C_Mem_Write(hi2c1, (AG_I2C_ADDR << 1), INT1_CTRL, 1, &regVal, 1, HAL_MAX_DELAY);
 				if (status == HAL_OK) {
 					// FIFO config
 					regVal = 0x00;
-					status = HAL_I2C_Mem_Write(&hi2c1, (AG_I2C_ADDR << 1), CTRL_REG9, 1, &regVal, 1, HAL_MAX_DELAY);
+					status = HAL_I2C_Mem_Write(hi2c1, (AG_I2C_ADDR << 1), CTRL_REG9, 1, &regVal, 1, HAL_MAX_DELAY);
 					if (status == HAL_OK) {
 						printf("LSM9DS1 successfully configured\r\n");
 					} else {
@@ -130,11 +114,11 @@ void printReadings(sensorReading_t sr){
 
 
 
-HAL_StatusTypeDef readSensor(uint8_t r, int16_t *x, int16_t *y, int16_t *z) {
+HAL_StatusTypeDef readSensor(I2C_HandleTypeDef *hi2c1, uint8_t r, int16_t *x, int16_t *y, int16_t *z) {
 	HAL_StatusTypeDef status;
 	uint8_t buf[6];
 
-	status = HAL_I2C_Mem_Read(&hi2c1, (AG_I2C_ADDR << 1), r, 1, buf, 6, HAL_MAX_DELAY);
+	status = HAL_I2C_Mem_Read(hi2c1, (AG_I2C_ADDR << 1), r, 1, buf, 6, HAL_MAX_DELAY);
 	if (status == HAL_OK) {
 		*x = (int16_t)((buf[1] << 8) | buf[0]);
 		*y = (int16_t)((buf[3] << 8) | buf[2]);
@@ -143,17 +127,17 @@ HAL_StatusTypeDef readSensor(uint8_t r, int16_t *x, int16_t *y, int16_t *z) {
 	return status;
 }
 
-HAL_StatusTypeDef readGyro(sensorReading_t *sr,sensorCalibration_t sc) {
+void readGyro(I2C_HandleTypeDef *hi2c1, sensorReading_t *sr) {
 	int16_t x,y,z;
-	readSensor(OUT_X_L_G, &x,&y,&z);
-	sr->gx = ((int32_t)x)*GYRO_SENSITIVITY_FIXED-sc.x;
-	sr->gy = ((int32_t)y)*GYRO_SENSITIVITY_FIXED-sc.y;
-	sr->gz = ((int32_t)z)*GYRO_SENSITIVITY_FIXED-sc.z;
+	readSensor(hi2c1, OUT_X_L_G, &x,&y,&z);
+	sr->gx = ((int32_t)x)*GYRO_SENSITIVITY_FIXED-calibration.x;
+	sr->gy = ((int32_t)y)*GYRO_SENSITIVITY_FIXED-calibration.y;
+	sr->gz = ((int32_t)z)*GYRO_SENSITIVITY_FIXED-calibration.z;
 }
 
-HAL_StatusTypeDef readAccel(sensorReading_t *sr) {
+void readAccel(I2C_HandleTypeDef *hi2c1, sensorReading_t *sr) {
 	int16_t x,y,z;
-	readSensor(OUT_X_L_A, &x,&y,&z);
+	readSensor(hi2c1, OUT_X_L_A, &x,&y,&z);
 	sr->ax = ((int32_t)x)*ACCEL_SENSITIVITY_FIXED;
 	sr->ay = ((int32_t)y)*ACCEL_SENSITIVITY_FIXED;
 	sr->az = ((int32_t)z)*ACCEL_SENSITIVITY_FIXED;
@@ -175,37 +159,34 @@ void printReadingOverhead(){
   printf("AZ:");
 }
 
-void calibrate(sensorCalibration_t *sc){
+void calibrate(I2C_HandleTypeDef *hi2c1){
 	sensorReading_t reading;
 	uint8_t i, samplesize, q;
 	int32_t x=0,y=0,z=0;
 	q = 6;
 	samplesize = 1<<q;
 	while(i<samplesize){
-		do{
-			gSensorReady = 0;
-			i++;
-			readGyro(&reading,*sc);
-			x+= reading.gx>>6;
-			y+= reading.gy>>6;
-			z+= reading.gz>>6;
-		}while(gSensorReady);
+		i++;
+		readGyro(hi2c1, &reading);
+		x+= reading.gx>>6;
+		y+= reading.gy>>6;
+		z+= reading.gz>>6;
 	}
-	sc->x+= x;
-	sc->y+= y;
-	sc->z+= z;
+	calibration.x+= x;
+	calibration.y+= y;
+	calibration.z+= z;
 }
 
-void initCalibration(sensorCalibration_t *sc){
-	sc->x = 0;
-	sc->y = 0;
-	sc->z = 0;
+void initCalibration(){
+	calibration.x = 0;
+	calibration.y = 0;
+	calibration.z = 0;
 
 }
 
-void setUpSensor(){
-    AGWhoAmITest();
-    LSM9DS1Init();
-	initCalibration(&calibration);
-	calibrate(&calibration);
+void setUpSensor(I2C_HandleTypeDef *hi2c1) {
+    AGWhoAmITest(hi2c1);
+    LSM9DS1Init(hi2c1);
+	initCalibration();
+	calibrate(hi2c1);
 }

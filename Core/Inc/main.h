@@ -54,8 +54,6 @@ extern "C" {
 void Error_Handler(void);
 
 /* USER CODE BEGIN EFP */
-extern UART_HandleTypeDef huart2;
-extern I2C_HandleTypeDef hi2c1;
 extern osMessageQueueId_t sensorReadingQHandle;
 extern osSemaphoreId_t sensorDataReadyHandle;
 /* USER CODE END EFP */
