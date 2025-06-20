@@ -228,3 +228,16 @@ end
 2. Run `pacman -Syu`
 3. Run `pacman -S --needed base-devel mingw-w64-x86_64-toolchain`
 4. Add `C:\msys64\usr\bin` and `C:\msys64\mingw64\bin` to PATH
+
+# Hardware setup
+
+## STM32 NucleoF302R8 & LSM9DS1
+
+|Nucleo pin      |Sensor pin|
+|----------------|----------|
+|GND             |GND       |
+|3V3             |VDD       |
+|PB8/D15/I2C1_SCL|SCL       |
+|PB9/D14/I2C1_SDA|SDA       |
+|PA10/D2         |INT1      |
+
