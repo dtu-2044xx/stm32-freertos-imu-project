@@ -49,19 +49,12 @@ I2C_HandleTypeDef hi2c1;
 
 UART_HandleTypeDef huart2;
 
-/* Definitions for defaultTask */
-osThreadId_t defaultTaskHandle;
-const osThreadAttr_t defaultTask_attributes = {
-  .name = "defaultTask",
-  .stack_size = 128 * 4,
-  .priority = (osPriority_t) osPriorityNormal,
-};
 /* Definitions for computeTask */
 osThreadId_t computeTaskHandle;
 const osThreadAttr_t computeTask_attributes = {
   .name = "computeTask",
   .stack_size = 128 * 4,
-  .priority = (osPriority_t) osPriorityLow,
+  .priority = (osPriority_t) osPriorityNormal,
 };
 /* Definitions for sensorReadingQ */
 osMessageQueueId_t sensorReadingQHandle;
@@ -82,7 +75,6 @@ void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_USART2_UART_Init(void);
 static void MX_I2C1_Init(void);
-void StartDefaultTask(void *argument);
 void startComputeTask(void *argument);
 
 /* USER CODE BEGIN PFP */
@@ -125,6 +117,7 @@ int main(void)
   MX_USART2_UART_Init();
   MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
+  clrscr();
   printf("Wait until sensor has started\r\n");
   HAL_Delay(500);
   printf("Done waiting\r\n");
@@ -160,9 +153,6 @@ int main(void)
   /* USER CODE END RTOS_QUEUES */
 
   /* Create the thread(s) */
-  /* creation of defaultTask */
-  defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
-
   /* creation of computeTask */
   computeTaskHandle = osThreadNew(startComputeTask, NULL, &computeTask_attributes);
 
@@ -367,21 +357,6 @@ static void MX_GPIO_Init(void)
 
 /* USER CODE END 4 */
 
-/* USER CODE BEGIN Header_StartDefaultTask */
-/**
-  * @brief  Function implementing the defaultTask thread.
-  * @param  argument: Not used
-  * @retval None
-  */
-/* USER CODE END Header_StartDefaultTask */
-void StartDefaultTask(void *argument)
-{
-  /* USER CODE BEGIN 5 */
-  /* Infinite loop */
-    readAndPrintSensor();
-  /* USER CODE END 5 */
-}
-
 /* USER CODE BEGIN Header_startComputeTask */
 /**
 * @brief Function implementing the computeTask thread.
@@ -391,9 +366,9 @@ void StartDefaultTask(void *argument)
 /* USER CODE END Header_startComputeTask */
 void startComputeTask(void *argument)
 {
-  /* USER CODE BEGIN startComputeTask */
+  /* USER CODE BEGIN 5 */
   /* Infinite loop */
-  osStatus_t status;
+	osStatus_t status;
   sensorReading_t reading;
   for(;;)
   {
@@ -417,7 +392,7 @@ void startComputeTask(void *argument)
       printQuaternion(md);
     }
   }
-  /* USER CODE END startComputeTask */
+  /* USER CODE END 5 */
 }
 
 /**

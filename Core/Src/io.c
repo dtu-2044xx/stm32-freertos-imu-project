@@ -206,18 +206,6 @@ void initCalibration(sensorCalibration_t *sc){
 void setUpSensor(){
     AGWhoAmITest();
     LSM9DS1Init();
-    clrscr();
-	printReadingOverhead();
-}
-
-
-
-void readAndPrintSensor(){
 	initCalibration(&calibration);
 	calibrate(&calibration);
-
-	for (;;) {
-		osSemaphoreAcquire(sensorDataReadyHandle, osWaitForever);
-		
-	}
 }
