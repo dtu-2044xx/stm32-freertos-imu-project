@@ -25,6 +25,13 @@ void initStateMachine(CommStateMachine_t *csm) {
     csm->type = UNKNOWN_TYPE;
 }
 
+void prepareNextPac(CommStateMachine_t *csm) {
+    csm->bytesRead = 0;
+    csm->packetSize = 0;
+    csm->inPacket = 0;
+    csm->type = UNKNOWN_TYPE;
+}
+
 void updateStateMachine(CommStateMachine_t *csm, uint8_t byte) {
     switch (byte)
     {
@@ -64,10 +71,7 @@ void updateStateMachine(CommStateMachine_t *csm, uint8_t byte) {
                     csm->bytesRead++;
                     if (csm->bytesRead == csm->packetSize) {
                         // We're done reading
-                        csm->bytesRead = 0;
-                        csm->packetSize = 0;
-                        csm->inPacket = 0;
-                        csm->type = UNKNOWN_TYPE;
+                        prepareNextPac(csm);
                     }
                 }
             }

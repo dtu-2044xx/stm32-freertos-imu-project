@@ -16,10 +16,25 @@ void testInitStateMachine() {
     TEST_ASSERT_EQUAL_UINT8(0, csm.bytesRead);
     TEST_ASSERT_EQUAL_UINT8(0, csm.inPacket);
     TEST_ASSERT_EQUAL_UINT8(0, csm.packetSize);
+    TEST_ASSERT_EQUAL_UINT8(0, csm.type);
     TEST_ASSERT_EQUAL(LISTENING, csm.state);
     TEST_ASSERT_EQUAL_size_t(0, csm.tokens);
     int8_t expectedRxBuf[256] = {0};
     TEST_ASSERT_EQUAL_INT8_ARRAY(expectedRxBuf, csm.rxBuf, 256);
+}
+
+void testPrepareNextPac() {
+    CommStateMachine_t csm;
+    initStateMachine(&csm);
+    csm.bytesRead = 4;
+    csm.packetSize = 4;
+    csm.inPacket = 1;
+    csm.type = LOG_TYPE;
+    prepareNextPac(&csm);
+    TEST_ASSERT_EQUAL_UINT8(0, csm.bytesRead);
+    TEST_ASSERT_EQUAL_UINT8(0, csm.packetSize);
+    TEST_ASSERT_EQUAL_UINT8(0, csm.inPacket);
+    TEST_ASSERT_EQUAL_UINT8(0, csm.type);
 }
 
 void testUpdateStateMachine() {

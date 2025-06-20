@@ -49,5 +49,6 @@ void initStateMachine(CommStateMachine_t *csm);
 void updateStateMachine(CommStateMachine_t *csm, uint8_t byte);
 uint8_t packData(uint8_t *in, size_t inLen, uint8_t *out, size_t outLen, PacketType type);
 uint8_t unpackLog(uint8_t *in, size_t inLen, char* out, size_t outLen);
+void prepareNextPac(CommStateMachine_t *csm);
 
 #endif /* _COMMUNICATION_H_ */
