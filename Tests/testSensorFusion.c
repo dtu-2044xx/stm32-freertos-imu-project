@@ -1,8 +1,9 @@
+#include "testSensorFusion.h"
 #include "unity.h"
 #include "sensorFusion.h"
 #include "fixedPoint.h"
 
-void testMahony() {
+static void testMahony() {
     int32_t one  = 1 << FIX12_SHIFT;
     struct sensorData noMagnemometerOne = {one, one, one, one, one, one, 0, 0, 0};
     struct mahonyData noMagnemometerOneResult = {1 << FIX12_SHIFT, 0, 0, 0, 0, 0, 0};
@@ -40,11 +41,16 @@ void testMahony() {
     TEST_ASSERT_EQUAL_INT(magnemometerMinusTwoResult.q3, -30);
 }
 
-void testSqrtApproximation() {
+static void testSqrtApproximation() {
     int32_t three = sqrtApproximation(9 << FIX12_SHIFT);
     TEST_ASSERT_EQUAL_INT(three, 3 << FIX12_SHIFT);
 
     TEST_ASSERT_EQUAL_INT(0, sqrtApproximation(0));
 
     TEST_ASSERT_EQUAL_INT(12952, sqrtApproximation(10 << FIX12_SHIFT));
+}
+
+void runTestSensorFusion() {
+    RUN_TEST(testSqrtApproximation);
+    RUN_TEST(testMahony);
 }

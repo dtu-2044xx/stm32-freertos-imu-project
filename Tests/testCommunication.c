@@ -1,8 +1,9 @@
+#include "testCommunication.h"
 #include "unity.h"
 #include "communication.h"
 #include <string.h>
 
-void testCountOnesInByte() {
+static void testCountOnesInByte() {
     TEST_ASSERT_EQUAL_UINT8(1, countOnesInByte(1));
     TEST_ASSERT_EQUAL_UINT8(5, countOnesInByte(47));
     TEST_ASSERT_EQUAL_UINT8(3, countOnesInByte(22));
@@ -10,7 +11,7 @@ void testCountOnesInByte() {
     TEST_ASSERT_EQUAL_UINT8(7, countOnesInByte(254));
 }
 
-void testInitStateMachine() {
+static void testInitStateMachine() {
     CommStateMachine_t csm;
     initStateMachine(&csm);
     TEST_ASSERT_EQUAL_UINT8(0, csm.bytesRead);
@@ -23,7 +24,7 @@ void testInitStateMachine() {
     TEST_ASSERT_EQUAL_INT8_ARRAY(expectedRxBuf, csm.rxBuf, 256);
 }
 
-void testPrepareNextPac() {
+static void testPrepareNextPac() {
     CommStateMachine_t csm;
     initStateMachine(&csm);
     csm.bytesRead = 4;
@@ -37,7 +38,7 @@ void testPrepareNextPac() {
     TEST_ASSERT_EQUAL_UINT8(0, csm.type);
 }
 
-void testUpdateStateMachine() {
+static void testUpdateStateMachine() {
     CommStateMachine_t csm;
     initStateMachine(&csm);
     
@@ -105,7 +106,7 @@ void testUpdateStateMachine() {
     TEST_ASSERT_EQUAL_INT32(0x64111446, actual2);
 }
 
-void testPackData() {
+static void testPackData() {
     uint8_t in1[4] = {0x64, 0x11, 0x14, 0x46};
     uint8_t out1[7];
     TEST_ASSERT_EQUAL_UINT8(0, packData(in1, sizeof(in1), out1, sizeof(out1), QUATERNIONS_TYPE));
@@ -113,14 +114,14 @@ void testPackData() {
     TEST_ASSERT_EQUAL_UINT8_ARRAY(expected1, out1, sizeof(expected1));
 }
 
-void testUnpackLog() {
+static void testUnpackLog() {
     uint8_t in1[9] = {CommHeader, LOG_TYPE, 0x06, 0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x00};
     char out[6];
     TEST_ASSERT_EQUAL_UINT8(0, unpackLog(in1, sizeof(in1), out, sizeof(out), 1));
     TEST_ASSERT_EQUAL_STRING("Hello", out);
 }
 
-void testPackLog() {
+static void testPackLog() {
     char msg1[] = "Hello";
     uint8_t packet1[sizeof(msg1)+HEADERSIZE];
     TEST_ASSERT_EQUAL_UINT8(0, packLog(msg1, sizeof(msg1), packet1, sizeof(packet1)));
@@ -128,7 +129,7 @@ void testPackLog() {
     TEST_ASSERT_EQUAL_UINT8_ARRAY(expected1, packet1, sizeof(expected1));
 }
 
-void testQuaternionPayload() {
+static void testQuaternionPayload() {
     Message_t msg = {
         .type = QUATERNIONS_TYPE,
         .payload = {
@@ -146,4 +147,15 @@ void testQuaternionPayload() {
     TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[1], q.q1);
     TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[2], q.q2);
     TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[3], q.q3);
+}
+
+void runTestCommunication() {
+    RUN_TEST(testCountOnesInByte);
+    RUN_TEST(testInitStateMachine);
+    RUN_TEST(testPrepareNextPac);
+    RUN_TEST(testUpdateStateMachine);
+    RUN_TEST(testPackData);
+    RUN_TEST(testPackLog);
+    RUN_TEST(testUnpackLog);
+    RUN_TEST(testQuaternionPayload);
 }
