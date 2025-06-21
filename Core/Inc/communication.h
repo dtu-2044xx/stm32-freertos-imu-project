@@ -60,10 +60,10 @@ uint8_t countOnesInByte(uint8_t byte);
 void initStateMachine(CommStateMachine_t *csm);
 uint8_t updateStateMachine(CommStateMachine_t *csm, uint8_t byte);
 uint8_t packData(uint8_t *in, size_t inLen, uint8_t *out, size_t outLen, PacketType type);
-uint8_t unpackLog(uint8_t *in, size_t inLen, char* out, size_t outLen);
+uint8_t unpackLog(uint8_t *in, size_t inLen, char* out, size_t outLen, uint8_t withHeader);
 void prepareNextPac(CommStateMachine_t *csm);
 uint8_t packLog(char* in, size_t inLen, uint8_t *out, size_t outLen);
 uint8_t packMessage(const Message_t* msg, uint8_t *out, size_t outLen);
-uint8_t unpackQuaternion(uint8_t *in, struct mahonyData *out);
+uint8_t unpackQuaternion(uint8_t *in, struct mahonyData *out, uint8_t withHeader);
 
 #endif /* _COMMUNICATION_H_ */

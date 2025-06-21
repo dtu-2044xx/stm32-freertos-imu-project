@@ -99,15 +99,20 @@ uint8_t packData(uint8_t *in, size_t inLen, uint8_t *out, size_t outLen, PacketT
     return 0;
 }
 
-uint8_t unpackLog(uint8_t *in, size_t inLen, char* out, size_t outLen) {
+uint8_t unpackLog(uint8_t *in, size_t inLen, char* out, size_t outLen, uint8_t withHeader) {
+    uint8_t offset = 0;
+    if (withHeader == 1) {
+        offset = HEADERSIZE;
+    }
+
     // Error if out is too small
-    if (outLen < (inLen - HEADERSIZE)) {
+    if (outLen < (inLen - offset)) {
         return 1;
     }
 
     size_t dataLen = in[DATALENIDX];
     for (size_t i=0; i<dataLen; i++) {
-        out[i] = (char) in[i + HEADERSIZE];
+        out[i] = (char) in[i + offset];
     }
 
     return 0;
@@ -138,23 +143,28 @@ uint8_t packQuaternion(int32_t q0, int32_t q1, int32_t q2, int32_t q3, uint8_t *
     return packData(in, sizeof(in), out, outLen, QUATERNIONS_TYPE);
 }
 
-uint8_t unpackQuaternion(uint8_t *in, struct mahonyData *out) {
-   out->q0 =   ((int32_t)(uint8_t)in[HEADERSIZE + 0]  << 24) |
-                ((int32_t)(uint8_t)in[HEADERSIZE + 1]  << 16) |
-                ((int32_t)(uint8_t)in[HEADERSIZE + 2]  <<  8) |
-                ((int32_t)(uint8_t)in[HEADERSIZE + 3]  <<  0);
-    out->q1 =   ((int32_t)(uint8_t)in[HEADERSIZE + 4]  << 24) |
-                ((int32_t)(uint8_t)in[HEADERSIZE + 5]  << 16) |
-                ((int32_t)(uint8_t)in[HEADERSIZE + 6]  <<  8) |
-                ((int32_t)(uint8_t)in[HEADERSIZE + 7]  <<  0);
-    out->q2 =   ((int32_t)(uint8_t)in[HEADERSIZE + 8]  << 24) |
-                ((int32_t)(uint8_t)in[HEADERSIZE + 9]  << 16) |
-                ((int32_t)(uint8_t)in[HEADERSIZE + 10] <<  8) |
-                ((int32_t)(uint8_t)in[HEADERSIZE + 11] <<  0);
-    out->q3 =   ((int32_t)(uint8_t)in[HEADERSIZE + 12] << 24) |
-                ((int32_t)(uint8_t)in[HEADERSIZE + 13] << 16) |
-                ((int32_t)(uint8_t)in[HEADERSIZE + 14] <<  8) |
-                ((int32_t)(uint8_t)in[HEADERSIZE + 15] <<  0);
+uint8_t unpackQuaternion(uint8_t *in, struct mahonyData *out, uint8_t withHeader) {
+    uint8_t offset = 0;
+    if (withHeader == 1) {
+        offset = HEADERSIZE;
+    }
+
+   out->q0 =    ((int32_t)(uint8_t)in[offset + 0]  << 24) |
+                ((int32_t)(uint8_t)in[offset + 1]  << 16) |
+                ((int32_t)(uint8_t)in[offset + 2]  <<  8) |
+                ((int32_t)(uint8_t)in[offset + 3]  <<  0);
+    out->q1 =   ((int32_t)(uint8_t)in[offset + 4]  << 24) |
+                ((int32_t)(uint8_t)in[offset + 5]  << 16) |
+                ((int32_t)(uint8_t)in[offset + 6]  <<  8) |
+                ((int32_t)(uint8_t)in[offset + 7]  <<  0);
+    out->q2 =   ((int32_t)(uint8_t)in[offset + 8]  << 24) |
+                ((int32_t)(uint8_t)in[offset + 9]  << 16) |
+                ((int32_t)(uint8_t)in[offset + 10] <<  8) |
+                ((int32_t)(uint8_t)in[offset + 11] <<  0);
+    out->q3 =   ((int32_t)(uint8_t)in[offset + 12] << 24) |
+                ((int32_t)(uint8_t)in[offset + 13] << 16) |
+                ((int32_t)(uint8_t)in[offset + 14] <<  8) |
+                ((int32_t)(uint8_t)in[offset + 15] <<  0);
 
     return 0;
 }

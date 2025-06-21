@@ -116,7 +116,7 @@ void testPackData() {
 void testUnpackLog() {
     uint8_t in1[9] = {CommHeader, LOG_TYPE, 0x06, 0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x00};
     char out[6];
-    TEST_ASSERT_EQUAL_UINT8(0, unpackLog(in1, sizeof(in1), out, sizeof(out)));
+    TEST_ASSERT_EQUAL_UINT8(0, unpackLog(in1, sizeof(in1), out, sizeof(out), 1));
     TEST_ASSERT_EQUAL_STRING("Hello", out);
 }
 
@@ -141,7 +141,7 @@ void testQuaternionPayload() {
     TEST_ASSERT_EQUAL_UINT8_ARRAY(expected, packet, sizeof(expected));
 
     struct mahonyData q;
-    TEST_ASSERT_EQUAL_UINT8(0, unpackQuaternion(packet, &q));
+    TEST_ASSERT_EQUAL_UINT8(0, unpackQuaternion(packet, &q, 1));
     TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[0], q.q0);
     TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[1], q.q1);
     TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[2], q.q2);
