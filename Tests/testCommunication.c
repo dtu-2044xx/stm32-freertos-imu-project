@@ -127,3 +127,23 @@ void testPackLog() {
     uint8_t expected1[9] = {CommHeader, LOG_TYPE, 0x06, 0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x00};
     TEST_ASSERT_EQUAL_UINT8_ARRAY(expected1, packet1, sizeof(expected1));
 }
+
+void testQuaternionPayload() {
+    Message_t msg = {
+        .type = QUATERNIONS_TYPE,
+        .payload = {
+            .quaternions = {0x01234567, 0x12345678, 0x23456789, 0x34567890},
+        }
+    };
+    uint8_t packet[4 * 4 + HEADERSIZE];
+    TEST_ASSERT_EQUAL_UINT8(0, packMessage(&msg, packet, sizeof(packet)));
+    uint8_t expected[4 * 4 + HEADERSIZE] = {CommHeader, QUATERNIONS_TYPE, 0x10, 0x01, 0x23, 0x45, 0x67, 0x12, 0x34, 0x56, 0x78, 0x23, 0x45, 0x67, 0x89, 0x34, 0x56, 0x78, 0x90};
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(expected, packet, sizeof(expected));
+
+    struct mahonyData q;
+    TEST_ASSERT_EQUAL_UINT8(0, unpackQuaternion(packet, &q));
+    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[0], q.q0);
+    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[1], q.q1);
+    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[2], q.q2);
+    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[3], q.q3);
+}

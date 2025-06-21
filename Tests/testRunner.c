@@ -13,6 +13,7 @@ void testSqrtApproximation();
 void testMahony();
 void testTimer();
 void testPackLog();
+void testQuaternionPayload();
 
 int main() {
     UNITY_BEGIN();
@@ -27,6 +28,7 @@ int main() {
     RUN_TEST(testSqrtApproximation);
     RUN_TEST(testMahony);
     RUN_TEST(testTimer);
+    RUN_TEST(testQuaternionPayload);
 
     return UNITY_END();
 }

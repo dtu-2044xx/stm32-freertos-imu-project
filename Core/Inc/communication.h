@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include "sensorFusion.h"
 
 // Special characters
 #define CommNULL    0x7F
@@ -43,6 +44,17 @@ typedef struct CommStateMachine {
     int8_t rxBuf[256];
 } CommStateMachine_t;
 
+typedef struct {
+    char logMsg[128];
+} LogPayload_t;
+
+typedef struct {
+    PacketType type;
+    union {
+        int32_t quaternions[4];
+    } payload;
+} Message_t;
+
 // Function prototypes
 uint8_t countOnesInByte(uint8_t byte);
 void initStateMachine(CommStateMachine_t *csm);
@@ -51,5 +63,7 @@ uint8_t packData(uint8_t *in, size_t inLen, uint8_t *out, size_t outLen, PacketT
 uint8_t unpackLog(uint8_t *in, size_t inLen, char* out, size_t outLen);
 void prepareNextPac(CommStateMachine_t *csm);
 uint8_t packLog(char* in, size_t inLen, uint8_t *out, size_t outLen);
+uint8_t packMessage(const Message_t* msg, uint8_t *out, size_t outLen);
+uint8_t unpackQuaternion(uint8_t *in, struct mahonyData *out);
 
 #endif /* _COMMUNICATION_H_ */
