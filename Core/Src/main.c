@@ -27,6 +27,9 @@
 #include "ansi.h"
 #include "sensorFusion.h"
 #include "fixedPoint.h"
+#include "communication.h"
+#include "serial.h"
+#include "timer.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -63,10 +66,34 @@ const osThreadAttr_t calibrationTask_attributes = {
   .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityHigh,
 };
+/* Definitions for rxTask */
+osThreadId_t rxTaskHandle;
+const osThreadAttr_t rxTask_attributes = {
+  .name = "rxTask",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityHigh,
+};
+/* Definitions for txTask */
+osThreadId_t txTaskHandle;
+const osThreadAttr_t txTask_attributes = {
+  .name = "txTask",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityNormal,
+};
 /* Definitions for sensorReadingQ */
 osMessageQueueId_t sensorReadingQHandle;
 const osMessageQueueAttr_t sensorReadingQ_attributes = {
   .name = "sensorReadingQ"
+};
+/* Definitions for txQueue */
+osMessageQueueId_t txQueueHandle;
+const osMessageQueueAttr_t txQueue_attributes = {
+  .name = "txQueue"
+};
+/* Definitions for rxQueue */
+osMessageQueueId_t rxQueueHandle;
+const osMessageQueueAttr_t rxQueue_attributes = {
+  .name = "rxQueue"
 };
 /* Definitions for calibrationSemaphore */
 osSemaphoreId_t calibrationSemaphoreHandle;
@@ -84,6 +111,8 @@ static void MX_USART2_UART_Init(void);
 static void MX_I2C1_Init(void);
 void startComputeTask(void *argument);
 void calibrateSensor(void *argument);
+void StartRxTask(void *argument);
+void StartTxTask(void *argument);
 
 /* USER CODE BEGIN PFP */
 
@@ -95,6 +124,8 @@ int _write(int file, char *ptr, int len) {
     HAL_UART_Transmit(&huart2, (uint8_t*) ptr, len, HAL_MAX_DELAY);
     return len;
 }
+// Contains the most recently received byte
+uint8_t g_uart_rx_byte;
 /* USER CODE END 0 */
 
 /**
@@ -159,6 +190,12 @@ int main(void)
   /* creation of sensorReadingQ */
   sensorReadingQHandle = osMessageQueueNew (16, sizeof(sensorReading_t), &sensorReadingQ_attributes);
 
+  /* creation of txQueue */
+  txQueueHandle = osMessageQueueNew (16, sizeof(Message_t), &txQueue_attributes);
+
+  /* creation of rxQueue */
+  rxQueueHandle = osMessageQueueNew (32, sizeof(uint8_t), &rxQueue_attributes);
+
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
   /* USER CODE END RTOS_QUEUES */
@@ -169,6 +206,13 @@ int main(void)
 
   /* creation of calibrationTask */
   calibrationTaskHandle = osThreadNew(calibrateSensor, NULL, &calibrationTask_attributes);
+
+  /* creation of rxTask */
+  rxTaskHandle = osThreadNew(StartRxTask, NULL, &rxTask_attributes);
+
+  /* creation of txTask */
+  txTaskHandle = osThreadNew(StartTxTask, NULL, &txTask_attributes);
+
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
   /* USER CODE END RTOS_THREADS */
@@ -373,6 +417,16 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
 	readAccel(&hi2c1, &reading);
 	osMessageQueuePut(sensorReadingQHandle, &reading, 0, 0);
 }
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
+  // USART2 is used for the USB communication with a an external PC
+	if (huart->Instance == USART2) {
+    // The UART peripheral has placed the byte in g_uart_rx_byte, put its value into the Rx queue
+		osMessageQueuePut(rxQueueHandle, &g_uart_rx_byte, 0, 0);
+    // Tell the UART peripheral that the Nucleo is ready for the next byte
+		HAL_UART_Receive_IT(&huart2, &g_uart_rx_byte, 1);
+	}
+}
 /* USER CODE END 4 */
 
 /* USER CODE BEGIN Header_startComputeTask */
@@ -441,6 +495,72 @@ void calibrateSensor(void *argument)
   osThreadExit();
   /* Infinite loop */
   /* USER CODE END calibrateSensor */
+}
+
+/* USER CODE BEGIN Header_StartRxTask */
+/**
+* @brief Function implementing the rxTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartRxTask */
+void StartRxTask(void *argument)
+{
+  /* USER CODE BEGIN StartRxTask */
+  uint8_t receivedByte;
+  osStatus_t status;
+  CommStateMachine_t csm;
+  initStateMachine(&csm);
+
+  // Tell the UART peripheral that the Nucleo is ready for the next byte
+  HAL_UART_Receive_IT(&huart2, &g_uart_rx_byte, 1);
+  printf("Rx started\r\n");
+  /* Infinite loop */
+  for(;;)
+  {
+    status = osMessageQueueGet(rxQueueHandle, &receivedByte, NULL, osWaitForever);
+
+    if (status == osOK) {
+      updateStateMachine(&csm, receivedByte);
+    }
+  }
+  /* USER CODE END StartRxTask */
+}
+
+/* USER CODE BEGIN Header_StartTxTask */
+/**
+* @brief Function implementing the txTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartTxTask */
+void StartTxTask(void *argument)
+{
+  /* USER CODE BEGIN StartTxTask */
+  osStatus_t status;
+  uint8_t nul[1] = {CommNULL};
+  uint8_t fct[1] = {CommFCT};
+  Message_t msg;
+  uint8_t counter = 0;
+  printf("TxTask started\r\n");
+  /* Infinite loop */
+  for(;;)
+  {
+    status = osMessageQueueGet(txQueueHandle, &msg, NULL, 1000); 
+    
+    if (status == osErrorTimeout || counter == 3) {
+      counter = 0;
+      serialWrite(&huart2, nul, sizeof(nul));
+      serialWrite(&huart2, fct, sizeof(fct));
+    } else if (status == osOK) {
+        uint8_t packet[4 * 4 + HEADERSIZE];
+    	  packMessage(&msg, packet, sizeof(packet));
+        serialWrite(&huart2, packet, sizeof(packet));
+        counter++;
+    }
+    
+  }
+  /* USER CODE END StartTxTask */
 }
 
 /**
