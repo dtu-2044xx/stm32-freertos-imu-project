@@ -1,60 +1,51 @@
 # Directories
-STM_SRC_DIR = Core/Src
-INC_DIR = Core/Inc
-UNITY_DIR = Unity/src
-TEST_SRC_DIR = Tests
-TEST_BUILD_DIR = build/test
+inc_dir = Core/Inc
+unity_dir = Unity/src
+test_dir = Tests
+build_dir = build
+stm_src_dir = Core/Src
+client_src_dir = PC-Client
 
-STM_SRC_FILES = $(STM_SRC_DIR)/communication.c  $(STM_SRC_DIR)/fixedPoint.c $(STM_SRC_DIR)/sensorFusion.c
-UNITY_FILES = $(UNITY_DIR)/unity.c
-TEST_SRC_FILES = $(wildcard $(TEST_SRC_DIR)/*.c)
+# Source files
+unity_src_file = $(unity_dir)/unity.c
+common_src_files = $(stm_src_dir)/communication.c $(stm_src_dir)/fixedPoint.c $(stm_src_dir)/sensorFusion.c
+test_src_files = $(wildcard $(test_dir)/*.c)
+client_src_files = $(client_src_dir)/serialDesktop.c $(client_src_dir)/timerDesktop.c
 
-OBJS = $(patsubst $(STM_SRC_DIR)/%.c, $(TEST_BUILD_DIR)/%.o, $(STM_SRC_FILES))
-OBJS += $(patsubst $(UNITY_DIR)/%.c, $(TEST_BUILD_DIR)/%.o, $(UNITY_FILES))
-OBJS += $(patsubst $(TEST_SRC_DIR)/%.c, $(TEST_BUILD_DIR)/%.o, $(TEST_SRC_FILES))
+# Targets
+unit_tests = $(build_dir)/runTests
+pc_client = $(build_dir)/PC-Client
 
-TEST_TARGET = $(TEST_BUILD_DIR)/runTests
-
-# Compiler and flags
+# Compiler and common flags
 CC = gcc
-CFLAGS = -I$(INC_DIR)
-CFLAGS += -I$(UNITY_DIR)
-CFLAGS += -I$(TEST_SRC_DIR)
-CFLAGS += -Wall
+CFLAGS = -Wall
+CFLAGS = -I$(inc_dir)
 
 # Rules
 all:
 	@echo "The following targets are available"
-	@echo "* clean - Cleans up created artifacts"
-	@echo "* test - builds and runs the unit test suite"
-	@echo "* client - builds the PC client"
-
-$(TEST_TARGET): $(OBJS)
-	@echo "Linking for: $@"
-	@mkdir -p $(dir $@)
-	$(CC) $(OBJS) -o $@
-
-$(TEST_BUILD_DIR)/%.o: $(STM_SRC_DIR)/%.c
-	@echo "Compiling $<"
-	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -c $< -o $@
-
-$(TEST_BUILD_DIR)/%.o: $(UNITY_DIR)/%.c
-	@echo "Compiling $<"
-	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -c $< -o $@
-
-$(TEST_BUILD_DIR)/%.o: $(TEST_SRC_DIR)/%.c
-	@echo "Compiling $<"
-	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -c $< -o $@
-
-test: clean $(TEST_TARGET)
-	@echo "Running tests"
-	./$(TEST_TARGET)
+	@echo "* clean"
+	@echo "* test"
+	@echo "* client"
 
 clean:
-	@echo "Running clean up"
-	rm -rf $(TEST_BUILD_DIR)
+	@echo "Cleaning up"
+	rm -rf $(build_dir)
 
-.PHONY: all test clean
+test: clean $(unit_tests)
+
+client: clean $(pc_client)
+
+$(unit_tests):
+	@echo "Compiling the unit tests"
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -I$(unity_dir) -I$(test_dir) $(unity_src_file) $(common_src_files) $(test_src_files) $(client_src_files) -o $@
+	@echo "Running tests"
+	./$(unit_tests)
+
+$(pc_client):
+	@echo "Compiling the PC client"
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(common_src_files) $(client_src_files) $(client_src_dir)/main.c -o $@
+
+.PHONY: all test clean client
