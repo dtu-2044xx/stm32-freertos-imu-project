@@ -32,7 +32,7 @@ void prepareNextPac(CommStateMachine_t *csm) {
     csm->type = UNKNOWN_TYPE;
 }
 
-void updateStateMachine(CommStateMachine_t *csm, uint8_t byte) {
+uint8_t updateStateMachine(CommStateMachine_t *csm, uint8_t byte) {
     switch (byte)
     {
     case CommNULL:
@@ -72,12 +72,14 @@ void updateStateMachine(CommStateMachine_t *csm, uint8_t byte) {
                     if (csm->bytesRead == csm->packetSize) {
                         // We're done reading
                         prepareNextPac(csm);
+                        return 1;
                     }
                 }
             }
         }
         break;
     }
+    return 0;
 }
 
 uint8_t packData(uint8_t *in, size_t inLen, uint8_t *out, size_t outLen, PacketType type) {

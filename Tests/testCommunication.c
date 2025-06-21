@@ -67,11 +67,16 @@ void testUpdateStateMachine() {
     TEST_ASSERT_EQUAL(RUNNING, csm.state);
     TEST_ASSERT_EQUAL_UINT8(1, csm.inPacket);
     
+    uint8_t status;
     //                 Type  Size  H     E     L     L     O     \0
     char packet1[8] = {0x01, 0x06, 0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x00};
     for (size_t i=0; i<sizeof(packet1); i++) {
-        updateStateMachine(&csm, packet1[i]);
+        status = updateStateMachine(&csm, packet1[i]);
+        if (i < sizeof(packet1)-2) {
+            TEST_ASSERT_EQUAL_UINT8(0, status);
+        }
     }
+    TEST_ASSERT_EQUAL_UINT8(1, status);
     TEST_ASSERT_EQUAL_STRING("Hello", csm.rxBuf);
     TEST_ASSERT_EQUAL_UINT8(0, csm.bytesRead);
     TEST_ASSERT_EQUAL_UINT8(0, csm.inPacket);
@@ -83,12 +88,16 @@ void testUpdateStateMachine() {
     uint8_t packet2[7];
     packData(data2, sizeof(data2), packet2, sizeof(packet2), QUATERNIONS_TYPE);
     for (size_t i=0; i<sizeof(packet2); i++) {
-        updateStateMachine(&csm, packet2[i]);
+        status = updateStateMachine(&csm, packet2[i]);
         if (i == 0) {
             TEST_ASSERT_EQUAL(RUNNING, csm.state);
             TEST_ASSERT_EQUAL_UINT8(1, csm.inPacket);
         }
+        if (i < sizeof(packet2)-2) {
+            TEST_ASSERT_EQUAL_UINT8(0, status);
+        }
     }
+    TEST_ASSERT_EQUAL_UINT8(1, status);
     int32_t actual2 =   ((int32_t)(uint8_t)csm.rxBuf[0] << 24) |
                         ((int32_t)(uint8_t)csm.rxBuf[1] << 16) |
                         ((int32_t)(uint8_t)csm.rxBuf[2] <<  8) |
