@@ -112,3 +112,7 @@ uint8_t unpackLog(uint8_t *in, size_t inLen, char* out, size_t outLen) {
 
     return 0;
 }
+
+uint8_t packLog(char* in, size_t inLen, uint8_t *out, size_t outLen) {
+    return packData((uint8_t*) in, inLen, out, outLen, LOG_TYPE);
+}

@@ -119,3 +119,11 @@ void testUnpackLog() {
     TEST_ASSERT_EQUAL_UINT8(0, unpackLog(in1, sizeof(in1), out, sizeof(out)));
     TEST_ASSERT_EQUAL_STRING("Hello", out);
 }
+
+void testPackLog() {
+    char msg1[] = "Hello";
+    uint8_t packet1[sizeof(msg1)+HEADERSIZE];
+    TEST_ASSERT_EQUAL_UINT8(0, packLog(msg1, sizeof(msg1), packet1, sizeof(packet1)));
+    uint8_t expected1[9] = {CommHeader, LOG_TYPE, 0x06, 0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x00};
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(expected1, packet1, sizeof(expected1));
+}

@@ -12,6 +12,7 @@ void testUnpackLog();
 void testSqrtApproximation();
 void testMahony();
 void testTimer();
+void testPackLog();
 
 int main() {
     UNITY_BEGIN();
@@ -21,6 +22,7 @@ int main() {
     RUN_TEST(testPrepareNextPac);
     RUN_TEST(testUpdateStateMachine);
     RUN_TEST(testPackData);
+    RUN_TEST(testPackLog);
     RUN_TEST(testUnpackLog);
     RUN_TEST(testSqrtApproximation);
     RUN_TEST(testMahony);
