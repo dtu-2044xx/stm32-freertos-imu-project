@@ -36,7 +36,8 @@ typedef enum {
 // Structs
 typedef struct CommStateMachine {
     CommState state;
-    size_t tokens;
+    size_t destinationTokens;
+    size_t ownTokens;
     uint8_t inPacket;
     PacketType type;
     uint8_t packetSize;

@@ -18,7 +18,8 @@ void initStateMachine(CommStateMachine_t *csm) {
     csm->inPacket = 0;
     csm->packetSize = 0;
     csm->state = LISTENING;
-    csm->tokens = 0;
+    csm->destinationTokens = 0;
+    csm->ownTokens = 256 / 8;
     for (size_t i=0; i<256; i++) {
         csm->rxBuf[i] = 0;
     }
@@ -42,11 +43,11 @@ uint8_t updateStateMachine(CommStateMachine_t *csm, uint8_t byte) {
         break;
     
     case CommFCT:
-        if (csm->state == CONNECTING) {
-            csm->tokens += 1;
-            if (csm->tokens >= 4) {
-                csm->state = RUNNING;
-            }
+        if (csm->destinationTokens < 32) {
+            csm->destinationTokens += 1;
+        }
+        if (csm->state == CONNECTING && csm->destinationTokens >= 4) {
+            csm->state = RUNNING;
         }
         break;
 

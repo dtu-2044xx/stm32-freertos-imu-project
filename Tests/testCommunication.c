@@ -19,7 +19,8 @@ static void testInitStateMachine() {
     TEST_ASSERT_EQUAL_UINT8(0, csm.packetSize);
     TEST_ASSERT_EQUAL_UINT8(0, csm.type);
     TEST_ASSERT_EQUAL(LISTENING, csm.state);
-    TEST_ASSERT_EQUAL_size_t(0, csm.tokens);
+    TEST_ASSERT_EQUAL_size_t(0, csm.destinationTokens);
+    TEST_ASSERT_EQUAL_size_t(256 / 8, csm.ownTokens);
     int8_t expectedRxBuf[256] = {0};
     TEST_ASSERT_EQUAL_INT8_ARRAY(expectedRxBuf, csm.rxBuf, 256);
 }
@@ -58,7 +59,7 @@ static void testUpdateStateMachine() {
     updateStateMachine(&csm, CommFCT);
     TEST_ASSERT_EQUAL(CONNECTING, csm.state);
     updateStateMachine(&csm, CommFCT);
-    TEST_ASSERT_EQUAL_size_t(4, csm.tokens);
+    TEST_ASSERT_EQUAL_size_t(4, csm.destinationTokens);
     TEST_ASSERT_EQUAL(RUNNING, csm.state);
     
     updateStateMachine(&csm, 0x54);
