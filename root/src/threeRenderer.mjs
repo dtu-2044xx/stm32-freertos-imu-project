@@ -12,20 +12,29 @@ function resizeRendererToDisplaySize(renderer, camera) {
   }
 }
 
-
-
 const canvas = document.getElementById('threeCanvas');
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera( 75, window.innerWidth / window.innerHeight, 0.1, 1000 );
+const camera = new THREE.PerspectiveCamera( 50, window.innerWidth / window.innerHeight, 0.1, 1000 );
 
 const renderer = new THREE.WebGLRenderer({canvas, antialias: true});
+renderer.setClearColor(0xffffff, 1);
 renderer.setAnimationLoop( animate );
 
 const geometry = new THREE.BoxGeometry( 1, 1, 1 );
-const material = new THREE.MeshBasicMaterial( { color: 0x00ff00 } );
+const material = new THREE.MeshLambertMaterial( { color: 0x00ff00 } );
 const cube = new THREE.Mesh( geometry, material );
 scene.add( cube );
+
+
+// Add near the scene setup
+const ambient = new THREE.AmbientLight(0xffffff, 0.5);
+scene.add(ambient);
+
+const dir = new THREE.DirectionalLight(0xffffff, 1);
+dir.position.set(5, 5, 5);
+scene.add(dir);
+
 
 camera.position.z = 3;
 
@@ -41,3 +50,5 @@ function animate() {
     resizeRendererToDisplaySize(renderer, camera);
     renderer.render( scene, camera );
 }
+
+

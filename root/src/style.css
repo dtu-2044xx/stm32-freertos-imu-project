@@ -50,6 +50,7 @@ textarea#output {
     box-sizing: border-box;
     border: none;
     outline: none;
+    scrollbar-width: none;
 }
 
 textarea#cli {
@@ -60,4 +61,5 @@ textarea#cli {
     resize: none;
     border: none;
     outline: none;
+    scrollbar-width: none;
 }
