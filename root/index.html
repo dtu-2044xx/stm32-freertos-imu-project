@@ -1,22 +1,32 @@
 <!DOCTYPE html>
 <html>
-  <head>
-    <meta charset="UTF-8" />
-    <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
-    <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'"
-    />
-    <meta
-      http-equiv="X-Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'"
-    />
-    <title>Hello from Electron renderer!</title>
-  </head>
-  <body>
-    <h1>Hello from Electron renderer!</h1>
-    <h2>Serial Output</h2>
-    <textarea id="output" style="width:300px; height:400px;" readonly></textarea>
-    <script src=renderer.js></script>
-  </body>
+<head>
+    <meta charset="UTF-8">
+    <title>30010 - Programming Project</title>
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline';" />
+    <link rel="stylesheet" href="src/style.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "./node_modules/three/build/three.module.js"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <div id="main">
+      <canvas id="threeCanvas"></canvas>
+
+      <div id="sidebar">
+        <div id="output-title">Serial Output</div>
+        <textarea id="output" readonly></textarea>
+      </div>
+    </div>
+
+    <textarea id="cli" placeholder="Type here..."></textarea>
+    <script type="module" src="./src/threeRenderer.mjs"></script>
+    <script type="module" src="./src/sidebar.mjs"></script>
+    <script type="module" src="./src/cli.mjs"></script>
+</body>
 </html>

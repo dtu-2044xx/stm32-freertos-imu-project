@@ -1,0 +1,63 @@
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+}
+
+#main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+canvas#threeCanvas {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    display: block;
+    background-color: aquamarine;
+}
+
+#sidebar {
+    flex: 0 0 250px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    box-sizing: border-box;
+}
+
+#output-title {
+    flex: 0 0 30px;
+    text-align: center;
+    font-size: 16px;
+    line-height: 30px;
+}
+
+textarea#output {
+    flex: 1;
+    width: 100%;
+    font-size: 12px;
+    padding: 5px;
+    resize: none;
+    font-family: monospace;
+    box-sizing: border-box;
+    border: none;
+    outline: none;
+}
+
+textarea#cli {
+    flex: 0 0 100px;
+    font-size: 12px;
+    font-family: monospace;
+    padding: 10px;
+    resize: none;
+    border: none;
+    outline: none;
+}
