@@ -95,6 +95,11 @@ osMessageQueueId_t rxQueueHandle;
 const osMessageQueueAttr_t rxQueue_attributes = {
   .name = "rxQueue"
 };
+/* Definitions for commStateMTX */
+osMutexId_t commStateMTXHandle;
+const osMutexAttr_t commStateMTX_attributes = {
+  .name = "commStateMTX"
+};
 /* Definitions for calibrationSemaphore */
 osSemaphoreId_t calibrationSemaphoreHandle;
 const osSemaphoreAttr_t calibrationSemaphore_attributes = {
@@ -126,6 +131,12 @@ int _write(int file, char *ptr, int len) {
 }
 // Contains the most recently received byte
 uint8_t g_uart_rx_byte;
+typedef struct {
+  CommStateMachine_t csm;
+  osMutexId_t mutex;
+} CSM_MTX_t;
+CSM_MTX_t csmMTX;
+
 /* USER CODE END 0 */
 
 /**
@@ -159,6 +170,8 @@ int main(void)
   MX_USART2_UART_Init();
   MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
+  initStateMachine(&csmMTX.csm);
+
   clrscr();
   printf("Wait until sensor has started\r\n");
   HAL_Delay(500);
@@ -169,6 +182,9 @@ int main(void)
 
   /* Init scheduler */
   osKernelInitialize();
+  /* Create the mutex(es) */
+  /* creation of commStateMTX */
+  csmMTX.mutex = osMutexNew(&commStateMTX_attributes);
 
   /* USER CODE BEGIN RTOS_MUTEX */
   /* add mutexes, ... */
@@ -509,8 +525,6 @@ void StartRxTask(void *argument)
   /* USER CODE BEGIN StartRxTask */
   uint8_t receivedByte;
   osStatus_t status;
-  CommStateMachine_t csm;
-  initStateMachine(&csm);
 
   // Tell the UART peripheral that the Nucleo is ready for the next byte
   HAL_UART_Receive_IT(&huart2, &g_uart_rx_byte, 1);
@@ -521,7 +535,9 @@ void StartRxTask(void *argument)
     status = osMessageQueueGet(rxQueueHandle, &receivedByte, NULL, osWaitForever);
 
     if (status == osOK) {
-      updateStateMachine(&csm, receivedByte);
+      osMutexAcquire(csmMTX.mutex, osWaitForever);
+      updateStateMachine(&csmMTX.csm, receivedByte);
+      osMutexRelease(csmMTX.mutex);
     }
   }
   /* USER CODE END StartRxTask */
@@ -542,6 +558,7 @@ void StartTxTask(void *argument)
   uint8_t fct[1] = {CommFCT};
   Message_t msg;
   uint8_t counter = 0;
+  size_t bytesToSend;
   printf("TxTask started\r\n");
   /* Infinite loop */
   for(;;)
@@ -553,10 +570,27 @@ void StartTxTask(void *argument)
       serialWrite(&huart2, nul, sizeof(nul));
       serialWrite(&huart2, fct, sizeof(fct));
     } else if (status == osOK) {
-        uint8_t packet[4 * 4 + HEADERSIZE];
-    	  packMessage(&msg, packet, sizeof(packet));
-        serialWrite(&huart2, packet, sizeof(packet));
-        counter++;
+      // Calculate packet size
+      uint8_t packet[4 * 4 + HEADERSIZE];
+      bytesToSend = sizeof(packet);
+      size_t availableFCT = 0;
+
+      // Wait until enough FCT
+      while (availableFCT*8 < bytesToSend){
+        osMutexAcquire(csmMTX.mutex, osWaitForever);
+        availableFCT = csmMTX.csm.destinationTokens;
+        osMutexRelease(csmMTX.mutex);
+      }
+      
+      // Deduct FCT
+      osMutexAcquire(csmMTX.mutex, osWaitForever);
+      csmMTX.csm.destinationTokens -= bytesToSend/8;
+      osMutexRelease(csmMTX.mutex);
+      
+      // Pack and send message
+      packMessage(&msg, packet, bytesToSend);
+      serialWrite(&huart2, packet, bytesToSend);
+      counter++;
     }
     
   }
