@@ -360,7 +360,7 @@ static void MX_USART2_UART_Init(void)
 
   /* USER CODE END USART2_Init 1 */
   huart2.Instance = USART2;
-  huart2.Init.BaudRate = 115200;
+  huart2.Init.BaudRate = 921600;
   huart2.Init.WordLength = UART_WORDLENGTH_8B;
   huart2.Init.StopBits = UART_STOPBITS_1;
   huart2.Init.Parity = UART_PARITY_NONE;
@@ -465,19 +465,26 @@ void startComputeTask(void *argument)
     if (status == osOK) {
       //printReadings(reading);
       struct sensorData sd = {
-        .accelerometerX = reading.ax,
-        .accelerometerY = reading.ay,
-        .accelerometerZ = reading.az,
-        .gyroscopeX = reading.gx,
-        .gyroscopeY = reading.gy,
-        .gyroscopeZ = reading.gz,
-        .magnemometerX = 0,
-        .magnemometerY = 0,
-        .magnemometerZ = 0,
+        .accelerometerX = reading.ax >> 4,
+        .accelerometerY = reading.ay >> 4,
+        .accelerometerZ = reading.az >> 4,
+        .gyroscopeX = FIX12_MULT((reading.gx >> 4),DEG_TO_RAD),
+        .gyroscopeY = FIX12_MULT((reading.gy >> 4),DEG_TO_RAD),
+        .gyroscopeZ = FIX12_MULT((reading.gz >> 4),DEG_TO_RAD),
+        .magnemometerX = 0 >> 4,
+        .magnemometerY = 0 >> 4,
+        .magnemometerZ = 0 >> 4,
       };
       struct mahonyData md = {1<<FIX12_SHIFT, 0, 0, 0, 0, 0};
       mahony(sd,&md);
-      printQuaternion(md);
+      //printQuaternion(md);
+      Message_t msg = {
+        .type = QUATERNIONS_TYPE,
+        .payload = {
+          .quaternions = {md.q0, md.q1, md.q2, md.q3},
+        }
+      };
+      osMessageQueuePut(txQueueHandle, &msg, 0, 0);
     }
   }
   /* USER CODE END 5 */
@@ -574,8 +581,10 @@ void StartTxTask(void *argument)
       uint8_t packet[4 * 4 + HEADERSIZE];
       bytesToSend = sizeof(packet);
       size_t availableFCT = 0;
-
+      
+      /*
       // Wait until enough FCT
+      printf("Tx waiting for FCT\r\n");
       while (availableFCT*8 < bytesToSend){
         osMutexAcquire(csmMTX.mutex, osWaitForever);
         availableFCT = csmMTX.csm.destinationTokens;
@@ -586,6 +595,7 @@ void StartTxTask(void *argument)
       osMutexAcquire(csmMTX.mutex, osWaitForever);
       csmMTX.csm.destinationTokens -= bytesToSend/8;
       osMutexRelease(csmMTX.mutex);
+      */
       
       // Pack and send message
       packMessage(&msg, packet, bytesToSend);
