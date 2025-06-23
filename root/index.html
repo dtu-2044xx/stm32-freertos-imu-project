@@ -16,11 +16,12 @@
 <body>
 
     <div id="main">
-      <canvas id="threeCanvas"></canvas>
+        <div id="data-rate-counter"></div>
+        <canvas id="threeCanvas"></canvas>
 
       <div id="sidebar">
-        <div id="output-title">MCU Output</div>
-        <textarea id="output" readonly></textarea>
+          <div id="output-title">MCU Output</div>
+          <textarea id="output" readonly></textarea>
       </div>
     </div>
 
@@ -28,5 +29,6 @@
     <script type="module" src="./src/threeRenderer.mjs"></script>
     <script type="module" src="./src/sidebar.mjs"></script>
     <script type="module" src="./src/cli.mjs"></script>
+    <script type="module" src="./src/dataRateCounter.mjs"></script>
 </body>
 </html>

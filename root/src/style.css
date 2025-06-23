@@ -39,6 +39,12 @@ canvas#threeCanvas {
     font-size: 16px;
     line-height: 30px;
 }
+#data-rate-counter {
+    position: absolute;
+    text-align: left;
+    font-size: 12px;
+    padding: 5px;
+}
 
 textarea#output {
     flex: 1;

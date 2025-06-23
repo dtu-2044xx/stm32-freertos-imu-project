@@ -41,7 +41,7 @@ const dir = new THREE.DirectionalLight(0xffffff, 1);
 dir.position.set(5, 5, 5);
 scene.add(dir);
 
-camera.position.z = 10;
+camera.position.z = 3;
 camera.lookAt(cube.position);
 
 window.electronAPI.onUpdateQuaternion((value) => {
