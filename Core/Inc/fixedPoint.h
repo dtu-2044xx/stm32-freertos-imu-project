@@ -7,5 +7,6 @@
 #define FIX12_DIV(a, b) ( ((a) << FIX12_SHIFT) / b )
 
 void printFix2012(int32_t i);
+float convert2012ToFloat(int32_t n);
 
 #endif	// _FIXED_POINT_
