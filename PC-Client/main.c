@@ -45,20 +45,22 @@ void nonBlockReceiveMessage() {
 
 DWORD WINAPI rxThread(LPVOID lpParam) {
     CSM_MTX_t* csmMTX = (CSM_MTX_t*) lpParam;
-    uint8_t byte;
+    uint8_t bytes[256];
     float fakeAnimation = 0.0f;
     struct mahonyData q;
     for (;;) {
-        int bytesRead = serialRead(handle, &byte, 1, 2000);
+        int bytesRead = serialRead(handle, bytes, 256, 1);
         if (bytesRead > 0) {
             //printf("%c",byte);
             WaitForSingleObject(csmMTX->mutex, INFINITE);
-            if (updateStateMachine(&csmMTX->csm, byte) == 1) {
-                printf("Got package\r\n");
-                unpackQuaternion(csmMTX->csm.rxBuf, &q, 0);
-                csmMTX->csm.ownTokens = 32 - csmMTX->csm.ownTokens;
-                float q2[] = {convert2012ToFloat(q.q1), convert2012ToFloat(q.q2), convert2012ToFloat(q.q3), convert2012ToFloat(q.q0)};
-                sendQuaternion(q2);
+            for (int i = 0; i < sizeof(bytes); i++) {
+                if (updateStateMachine(&csmMTX->csm, bytes[i]) == 1) {
+                    printf("Got package\r\n");
+                    unpackQuaternion(csmMTX->csm.rxBuf, &q, 0);
+                    csmMTX->csm.ownTokens = 32 - csmMTX->csm.ownTokens;
+                    float q2[] = {convert2012ToFloat(q.q1), convert2012ToFloat(q.q2), convert2012ToFloat(q.q3), convert2012ToFloat(q.q0)};
+                    sendQuaternion(q2);
+                }
             }
             ReleaseMutex(csmMTX->mutex); 
         }

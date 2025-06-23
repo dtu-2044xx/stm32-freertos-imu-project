@@ -3,7 +3,7 @@
 #include "sensorFusion.h"
 #include "fixedPoint.h"
 
-#define sampleFrequency 60
+#define sampleFrequency 119
 
 /// @brief Modifies the provided mahonyData using the Mahony algorithm on the sensorData and the existing mahonyData
 /// @param sensorData Data from the sensor in fixed point
@@ -21,93 +21,96 @@ void mahony(struct sensorData sensorData, struct mahonyData* mahonyData) {
     int32_t magnemometerY = sensorData.magnemometerY;
     int32_t magnemometerZ = sensorData.magnemometerZ;
     uint8_t useMagnemometer = magnemometerX || magnemometerY || magnemometerZ;
+    uint32_t useAccelerometer = accelerometerX || accelerometerY || accelerometerZ;
 
-    // Normalize accelerometer measurement
-    int32_t recipNorm = invSqrt(FIX12_MULT(accelerometerX, accelerometerX) + FIX12_MULT(accelerometerY, accelerometerY) + FIX12_MULT(accelerometerZ, accelerometerZ));
-    accelerometerX = FIX12_MULT(accelerometerX, recipNorm);
-    accelerometerY = FIX12_MULT(accelerometerY, recipNorm);
-    accelerometerZ = FIX12_MULT(accelerometerZ, recipNorm);     
-    
-    // Normalize magnetometer measurement
-    if (useMagnemometer) {
-        recipNorm = invSqrt(FIX12_MULT(magnemometerX, magnemometerX) + FIX12_MULT(magnemometerY, magnemometerY) + FIX12_MULT(magnemometerZ, magnemometerZ));
-        magnemometerX = FIX12_MULT(magnemometerX, recipNorm);
-        magnemometerY = FIX12_MULT(magnemometerY, recipNorm);
-        magnemometerZ = FIX12_MULT(magnemometerZ, recipNorm);   
-    }
-
-    // Auxiliary variables to avoid repeated arithmetic
-    const int32_t q0q0 = FIX12_MULT(mahonyData->q0, mahonyData->q0);
-    const int32_t q0q1 = FIX12_MULT(mahonyData->q0, mahonyData->q1);
-    const int32_t q0q2 = FIX12_MULT(mahonyData->q0, mahonyData->q2);
-    const int32_t q0q3 = FIX12_MULT(mahonyData->q0, mahonyData->q3);
-    const int32_t q1q1 = FIX12_MULT(mahonyData->q1, mahonyData->q1);
-    const int32_t q1q2 = FIX12_MULT(mahonyData->q1, mahonyData->q2);
-    const int32_t q1q3 = FIX12_MULT(mahonyData->q1, mahonyData->q3);
-    const int32_t q2q2 = FIX12_MULT(mahonyData->q2, mahonyData->q2);
-    const int32_t q2q3 = FIX12_MULT(mahonyData->q2, mahonyData->q3);
-    const int32_t q3q3 = FIX12_MULT(mahonyData->q3, mahonyData->q3);   
-
-    // Reference direction of Earth's magnetic field
-    int32_t zeroPointFive = 1 << (FIX12_SHIFT - 1);
-    int32_t bx, bz;
-    if (useMagnemometer) {
-        int32_t hx = 2 * (FIX12_MULT(magnemometerX, zeroPointFive - q2q2 - q3q3) + FIX12_MULT(magnemometerY, q1q2 - q0q3) + FIX12_MULT(magnemometerZ, q1q3 + q0q2));
-        int32_t hy = 2 * (FIX12_MULT(magnemometerX, q1q2 + q0q3) + FIX12_MULT(magnemometerY, zeroPointFive - q1q1 - q3q3) + FIX12_MULT(magnemometerZ, q2q3 - q0q1));
-        bx = sqrtApproximation(FIX12_MULT(hx, hx) + FIX12_MULT(hy, hy));
-        bz = 2 * (FIX12_MULT(magnemometerX, q1q3 - q0q2) + FIX12_MULT(magnemometerY, q2q3 + q0q1) + FIX12_MULT(magnemometerZ, zeroPointFive - q1q1 - q2q2));
-    }
-
-    // Estimated direction of gravity and magnetic field
-    int32_t halfvx = q1q3 - q0q2;
-    int32_t halfvy = q0q1 + q2q3;
-    int32_t halfvz = q0q0 - zeroPointFive + q3q3;
-    int32_t halfwx, halfwy, halfwz;
-    if (useMagnemometer) {
-        halfwx = FIX12_MULT(bx, zeroPointFive - q2q2 - q3q3) + FIX12_MULT(bz, q1q3 - q0q2);
-        halfwy = FIX12_MULT(bx, q1q2 - q0q3) + FIX12_MULT(bz, q0q1 + q2q3);
-        halfwz = FIX12_MULT(bx, q0q2 + q1q3) + FIX12_MULT(bz, zeroPointFive - q1q1 - q2q2);  
-    }
-
-    // Error is sum of cross product between estimated direction and measured direction of field vectors
-    int32_t halfex = FIX12_MULT(accelerometerY, halfvz) - FIX12_MULT(accelerometerZ, halfvy);
-    int32_t halfey = FIX12_MULT(accelerometerZ, halfvx) - FIX12_MULT(accelerometerX, halfvz);
-    int32_t halfez = FIX12_MULT(accelerometerX, halfvy) - FIX12_MULT(accelerometerY, halfvx);
-    if (useMagnemometer) {
-        halfex += FIX12_MULT(magnemometerY, halfwz) - FIX12_MULT(magnemometerZ, halfwy);
-        halfey += FIX12_MULT(magnemometerZ, halfwx) - FIX12_MULT(magnemometerX, halfwz);
-        halfez += FIX12_MULT(magnemometerX, halfwy) - FIX12_MULT(magnemometerY, halfwx);
-    }
-
-    // Compute and apply integral feedback if enabled
     int32_t one = 1 << FIX12_SHIFT;
-    if(twoKi > 0) {
-        // integral error scaled by Ki
-        mahonyData->integralFBx += FIX12_MULT(twoKi, FIX12_MULT(halfex, FIX12_DIV(one, sampleFrequency)));
-        mahonyData->integralFBy += FIX12_MULT(twoKi, FIX12_MULT(halfey, FIX12_DIV(one, sampleFrequency)));
-        mahonyData->integralFBz += FIX12_MULT(twoKi, FIX12_MULT(halfez, FIX12_DIV(one, sampleFrequency)));
+    int32_t recipNorm;
+    if (useAccelerometer) {
+        // Normalize accelerometer measurement
+        recipNorm = sqrtApproximation(FIX12_MULT(accelerometerX, accelerometerX) + FIX12_MULT(accelerometerY, accelerometerY) + FIX12_MULT(accelerometerZ, accelerometerZ));
+        accelerometerX = FIX12_DIV(accelerometerX, recipNorm);
+        accelerometerY = FIX12_DIV(accelerometerY, recipNorm);
+        accelerometerZ = FIX12_DIV(accelerometerZ, recipNorm);     
         
-        // apply integral feedback
-        gyroscopeX += mahonyData->integralFBx;
-        gyroscopeY += mahonyData->integralFBy;
-        gyroscopeZ += mahonyData->integralFBz;
-    }
-    else {
-        // prevent integral windup
-        mahonyData->integralFBx = 0;
-        mahonyData->integralFBy = 0;
-        mahonyData->integralFBz = 0;
-    }
+        // Normalize magnetometer measurement
+        if (useMagnemometer) {
+        recipNorm = sqrtApproximation(FIX12_MULT(magnemometerX, magnemometerX) + FIX12_MULT(magnemometerY, magnemometerY) + FIX12_MULT(magnemometerZ, magnemometerZ));
+        magnemometerX = FIX12_DIV(magnemometerX, recipNorm);
+        magnemometerY = FIX12_DIV(magnemometerY, recipNorm);
+        magnemometerZ = FIX12_DIV(magnemometerZ, recipNorm);   
+        }
 
-    // Apply proportional feedback
-    gyroscopeX += FIX12_MULT(twoKp, halfex);
-    gyroscopeY += FIX12_MULT(twoKp, halfey);
-    gyroscopeZ += FIX12_MULT(twoKp, halfez);
+        // Auxiliary variables to avoid repeated arithmetic
+        const int32_t q0q0 = FIX12_MULT(mahonyData->q0, mahonyData->q0);
+        const int32_t q0q1 = FIX12_MULT(mahonyData->q0, mahonyData->q1);
+        const int32_t q0q2 = FIX12_MULT(mahonyData->q0, mahonyData->q2);
+        const int32_t q0q3 = FIX12_MULT(mahonyData->q0, mahonyData->q3);
+        const int32_t q1q1 = FIX12_MULT(mahonyData->q1, mahonyData->q1);
+        const int32_t q1q2 = FIX12_MULT(mahonyData->q1, mahonyData->q2);
+        const int32_t q1q3 = FIX12_MULT(mahonyData->q1, mahonyData->q3);
+        const int32_t q2q2 = FIX12_MULT(mahonyData->q2, mahonyData->q2);
+        const int32_t q2q3 = FIX12_MULT(mahonyData->q2, mahonyData->q3);
+        const int32_t q3q3 = FIX12_MULT(mahonyData->q3, mahonyData->q3);   
 
+        // Reference direction of Earth's magnetic field
+        int32_t zeroPointFive = 1 << (FIX12_SHIFT - 1);
+        int32_t bx, bz;
+        if (useMagnemometer) {
+            int32_t hx = 2 * (FIX12_MULT(magnemometerX, zeroPointFive - q2q2 - q3q3) + FIX12_MULT(magnemometerY, q1q2 - q0q3) + FIX12_MULT(magnemometerZ, q1q3 + q0q2));
+            int32_t hy = 2 * (FIX12_MULT(magnemometerX, q1q2 + q0q3) + FIX12_MULT(magnemometerY, zeroPointFive - q1q1 - q3q3) + FIX12_MULT(magnemometerZ, q2q3 - q0q1));
+            bx = sqrtApproximation(FIX12_MULT(hx, hx) + FIX12_MULT(hy, hy));
+            bz = 2 * (FIX12_MULT(magnemometerX, q1q3 - q0q2) + FIX12_MULT(magnemometerY, q2q3 + q0q1) + FIX12_MULT(magnemometerZ, zeroPointFive - q1q1 - q2q2));
+        }
+
+        // Estimated direction of gravity and magnetic field
+        int32_t halfvx = q1q3 - q0q2;
+        int32_t halfvy = q0q1 + q2q3;
+        int32_t halfvz = q0q0 - zeroPointFive + q3q3;
+        int32_t halfwx, halfwy, halfwz;
+        if (useMagnemometer) {
+            halfwx = FIX12_MULT(bx, zeroPointFive - q2q2 - q3q3) + FIX12_MULT(bz, q1q3 - q0q2);
+            halfwy = FIX12_MULT(bx, q1q2 - q0q3) + FIX12_MULT(bz, q0q1 + q2q3);
+            halfwz = FIX12_MULT(bx, q0q2 + q1q3) + FIX12_MULT(bz, zeroPointFive - q1q1 - q2q2);  
+        }
+
+        // Error is sum of cross product between estimated direction and measured direction of field vectors
+        int32_t halfex = FIX12_MULT(accelerometerY, halfvz) - FIX12_MULT(accelerometerZ, halfvy);
+        int32_t halfey = FIX12_MULT(accelerometerZ, halfvx) - FIX12_MULT(accelerometerX, halfvz);
+        int32_t halfez = FIX12_MULT(accelerometerX, halfvy) - FIX12_MULT(accelerometerY, halfvx);
+        if (useMagnemometer) {
+            halfex += FIX12_MULT(magnemometerY, halfwz) - FIX12_MULT(magnemometerZ, halfwy);
+            halfey += FIX12_MULT(magnemometerZ, halfwx) - FIX12_MULT(magnemometerX, halfwz);
+            halfez += FIX12_MULT(magnemometerX, halfwy) - FIX12_MULT(magnemometerY, halfwx);
+        }
+
+        // Compute and apply integral feedback if enabled
+        if(twoKi > 0) {
+            // integral error scaled by Ki
+            mahonyData->integralFBx += FIX12_MULT(twoKi, halfex / sampleFrequency);
+            mahonyData->integralFBy += FIX12_MULT(twoKi, halfey / sampleFrequency);
+            mahonyData->integralFBz += FIX12_MULT(twoKi, halfez / sampleFrequency);
+            
+            // apply integral feedback
+            gyroscopeX += mahonyData->integralFBx;
+            gyroscopeY += mahonyData->integralFBy;
+            gyroscopeZ += mahonyData->integralFBz;
+        }
+        else {
+            // prevent integral windup
+            mahonyData->integralFBx = 0;
+            mahonyData->integralFBy = 0;
+            mahonyData->integralFBz = 0;
+        }
+
+        // Apply proportional feedback
+        gyroscopeX += FIX12_MULT(twoKp, halfex);
+        gyroscopeY += FIX12_MULT(twoKp, halfey);
+        gyroscopeZ += FIX12_MULT(twoKp, halfez);
+    }
     // Integrate rate of change of quaternion
-    gyroscopeX = FIX12_MULT(gyroscopeX, (one / sampleFrequency) / 2); // pre-multiply common factors
-    gyroscopeY = FIX12_MULT(gyroscopeY, (one / sampleFrequency) / 2);
-    gyroscopeZ = FIX12_MULT(gyroscopeZ, (one / sampleFrequency) / 2);
+    gyroscopeX /= sampleFrequency * 2; // pre-multiply common factors
+    gyroscopeY /= sampleFrequency * 2;
+    gyroscopeZ /= sampleFrequency * 2;
     int32_t qa = mahonyData->q0;
     int32_t qb = mahonyData->q1;
     int32_t qc = mahonyData->q2;
@@ -117,11 +120,21 @@ void mahony(struct sensorData sensorData, struct mahonyData* mahonyData) {
     mahonyData->q3 += FIX12_MULT(qa, gyroscopeZ) + FIX12_MULT(qb, gyroscopeY) - FIX12_MULT(qc, gyroscopeX); 
 
     // Normalize quaternion
-    recipNorm = invSqrt(FIX12_MULT(mahonyData->q0, mahonyData->q0) + FIX12_MULT(mahonyData->q1, mahonyData->q1) + FIX12_MULT(mahonyData->q2, mahonyData->q2) + FIX12_MULT(mahonyData->q3, mahonyData->q3));
-    mahonyData->q0 = FIX12_MULT(mahonyData->q0, recipNorm);
-    mahonyData->q1 = FIX12_MULT(mahonyData->q1, recipNorm);
-    mahonyData->q2 = FIX12_MULT(mahonyData->q2, recipNorm);
-    mahonyData->q3 = FIX12_MULT(mahonyData->q3, recipNorm);
+    recipNorm = sqrtApproximation(FIX12_MULT(mahonyData->q0, mahonyData->q0) + FIX12_MULT(mahonyData->q1, mahonyData->q1) + FIX12_MULT(mahonyData->q2, mahonyData->q2) + FIX12_MULT(mahonyData->q3, mahonyData->q3));
+    mahonyData->q0 = FIX12_DIV(mahonyData->q0, recipNorm);
+    mahonyData->q1 = FIX12_DIV(mahonyData->q1, recipNorm);
+    mahonyData->q2 = FIX12_DIV(mahonyData->q2, recipNorm);
+    mahonyData->q3 = FIX12_DIV(mahonyData->q3, recipNorm);
+}
+
+void printSensorData(struct sensorData sensorData) {
+    printf("AccX (%d): ", sensorData.accelerometerX); printFix2012(sensorData.accelerometerX);
+    printf("    AccY (%d): ", sensorData.accelerometerY); printFix2012(sensorData.accelerometerY);
+    printf("    AccZ (%d): ", sensorData.accelerometerZ); printFix2012(sensorData.accelerometerZ);
+    printf("\n\rGyroX (%d): ", sensorData.gyroscopeX); printFix2012(sensorData.gyroscopeX);
+    printf("    GyroY (%d): ", sensorData.gyroscopeY); printFix2012(sensorData.gyroscopeY);
+    printf("    GyroZ (%d): ", sensorData.gyroscopeZ); printFix2012(sensorData.gyroscopeZ);
+    printf("\n\r");
 }
 
 void printQuaternion(struct mahonyData mahonyData) {

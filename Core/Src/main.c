@@ -459,6 +459,7 @@ void startComputeTask(void *argument)
   osSemaphoreAcquire(calibrationSemaphoreHandle, osWaitForever);
   osStatus_t status;
   sensorReading_t reading;
+  struct mahonyData md = {1 << FIX12_SHIFT, 0, 0, 0, 0, 0};
   for(;;)
   {
     status = osMessageQueueGet(sensorReadingQHandle, &reading, NULL, osWaitForever);
@@ -468,15 +469,15 @@ void startComputeTask(void *argument)
         .accelerometerX = reading.ax >> 4,
         .accelerometerY = reading.ay >> 4,
         .accelerometerZ = reading.az >> 4,
-        .gyroscopeX = FIX12_MULT((reading.gx >> 4),DEG_TO_RAD),
-        .gyroscopeY = FIX12_MULT((reading.gy >> 4),DEG_TO_RAD),
-        .gyroscopeZ = FIX12_MULT((reading.gz >> 4),DEG_TO_RAD),
+        .gyroscopeX = (reading.gx >> 4) / DEG_TO_RAD,
+        .gyroscopeY = (reading.gy >> 4) / DEG_TO_RAD,
+        .gyroscopeZ = (reading.gz >> 4) / DEG_TO_RAD,
         .magnemometerX = 0 >> 4,
         .magnemometerY = 0 >> 4,
         .magnemometerZ = 0 >> 4,
       };
-      struct mahonyData md = {1<<FIX12_SHIFT, 0, 0, 0, 0, 0};
-      mahony(sd,&md);
+      printSensorData(sd);
+      mahony(sd, &md);
       //printQuaternion(md);
       Message_t msg = {
         .type = QUATERNIONS_TYPE,
@@ -600,6 +601,7 @@ void StartTxTask(void *argument)
       // Pack and send message
       packMessage(&msg, packet, bytesToSend);
       serialWrite(&huart2, packet, bytesToSend);
+      HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
       counter++;
     }
     

@@ -12,6 +12,7 @@ struct mahonyData {
 };
 
 void mahony(struct sensorData sensorData, struct mahonyData* mahonyData);
+void printSensorData(struct sensorData sensorData);
 void printQuaternion(struct mahonyData mahonyData);
 int32_t invSqrt(int32_t a);
 int32_t sqrtApproximation(int32_t a);
