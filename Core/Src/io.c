@@ -2,8 +2,8 @@
 #include <stdio.h>
 #include "ansi.h"
 
-#define GYRO_SENSITIVITY_FIXED  573
-#define ACCEL_SENSITIVITY_FIXED  4
+#define GYRO_SENSITIVITY_FIXED  1147
+#define ACCEL_SENSITIVITY_FIXED  48
 
 sensorCalibration_t calibration = {0, 0, 0};
 
@@ -44,8 +44,8 @@ void LSM9DS1Init(I2C_HandleTypeDef *hi2c1) {
 	HAL_StatusTypeDef status;
 	uint8_t regVal;
 
-	// Configure Gyro with ODR = 119Hz and FS = +/- 245 dps
-	regVal = 0x40;
+	// Configure Gyro with ODR = 59.5Hz and FS = +/- 500 dps
+	regVal = 0x48;
 	status = HAL_I2C_Mem_Write(hi2c1, (AG_I2C_ADDR << 1), CTRL_REG1_G, 1, &regVal, 1, HAL_MAX_DELAY);
 	if (status != HAL_OK) {
 		printf("Could not configure Gyro\r\n");

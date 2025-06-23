@@ -3,13 +3,13 @@
 #include "sensorFusion.h"
 #include "fixedPoint.h"
 
-#define sampleFrequency 119
+#define sampleFrequency 60
 
 /// @brief Modifies the provided mahonyData using the Mahony algorithm on the sensorData and the existing mahonyData
 /// @param sensorData Data from the sensor in fixed point
 /// @param mahonyData Result of the previous run of the Mahony Algorithm in fixed point
 void mahony(struct sensorData sensorData, struct mahonyData* mahonyData) {
-    int32_t twoKp = 1 << FIX12_SHIFT; // 2 * proportional gain (Kp)
+    int32_t twoKp = (1 << FIX12_SHIFT)/5; // 2 * proportional gain (Kp)
     volatile int32_t twoKi = 0;       // 2 * integral gain (Ki)
     int32_t gyroscopeX = sensorData.gyroscopeX;
     int32_t gyroscopeY = sensorData.gyroscopeY;
