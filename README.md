@@ -229,6 +229,10 @@ end
 3. Run `pacman -S --needed base-devel mingw-w64-x86_64-toolchain`
 4. Add `C:\msys64\usr\bin` and `C:\msys64\mingw64\bin` to PATH
 
+## Install ZeroMQ
+
+- `pacman -S mingw64/mingw-w64-x86_64-zeromq`
+
 # Hardware setup
 
 ## STM32 NucleoF302R8 & LSM9DS1

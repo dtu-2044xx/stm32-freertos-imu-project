@@ -46,6 +46,6 @@ $(unit_tests):
 $(pc_client):
 	@echo "Compiling the PC client"
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(common_src_files) $(client_src_files) $(client_src_dir)/main.c -o $@
+	$(CC) $(CFLAGS) $(common_src_files) $(client_src_files) $(client_src_dir)/main.c -o $@ -lzmq
 
 .PHONY: all test clean client

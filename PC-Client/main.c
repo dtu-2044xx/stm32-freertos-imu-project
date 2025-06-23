@@ -3,6 +3,8 @@
 #include "communication.h"
 #include "timer.h"
 #include "windows.h"
+#include <zmq.h>
+#include "fixedPoint.h"
 
 typedef struct {
   CommStateMachine_t csm;
@@ -11,21 +13,54 @@ typedef struct {
 
 SerialHandle_t handle;
 
+void *zmqsocket;
+
+void setupConnection() {
+    //  Socket to talk to clients
+    void *context = zmq_ctx_new ();
+    zmqsocket = zmq_socket (context, ZMQ_PAIR);
+    int response = zmq_bind (zmqsocket, "tcp://localhost:5555");
+}
+
+void sendQuaternion(float q[]) {
+    static const char kHeaderQuaternion[] = "quaternion";
+    zmq_send(zmqsocket, kHeaderQuaternion, sizeof(kHeaderQuaternion)-1, ZMQ_SNDMORE);
+    zmq_send(zmqsocket, q, sizeof(float)*4, 0);
+}
+
+void nonBlockReceiveMessage() {
+    char header[32];
+    int rc = zmq_recv(zmqsocket, header, sizeof(header), ZMQ_DONTWAIT);
+    if (rc == -1) return;
+
+    if(strcmp(header, "command") == 0) {
+        char msg[256];
+        int len = zmq_recv(zmqsocket, msg, sizeof(msg), 0);
+        msg[len] = '\0';
+        printf("Received command: %s\n", msg);
+    } else if (strcmp(header, "quaternion") == 0) {
+        printf("some other type of message received\n");
+    }
+}
+
 DWORD WINAPI rxThread(LPVOID lpParam) {
     CSM_MTX_t* csmMTX = (CSM_MTX_t*) lpParam;
     uint8_t byte;
+    float fakeAnimation = 0.0f;
+    struct mahonyData q;
     for (;;) {
         int bytesRead = serialRead(handle, &byte, 1, 2000);
         if (bytesRead > 0) {
             //printf("%c",byte);
             WaitForSingleObject(csmMTX->mutex, INFINITE);
             if (updateStateMachine(&csmMTX->csm, byte) == 1) {
-                struct mahonyData q;
+                printf("Got package\r\n");
                 unpackQuaternion(csmMTX->csm.rxBuf, &q, 0);
-                printf("\r\n%d %d %d %d\r\n", q.q0, q.q1, q.q2, q.q3);
                 csmMTX->csm.ownTokens = 32 - csmMTX->csm.ownTokens;
+                float q2[] = {convert2012ToFloat(q.q1), convert2012ToFloat(q.q2), convert2012ToFloat(q.q3), convert2012ToFloat(q.q0)};
+                sendQuaternion(q2);
             }
-            ReleaseMutex(csmMTX->mutex);
+            ReleaseMutex(csmMTX->mutex); 
         }
         else {
             printf("Not received anything\n");
@@ -57,8 +92,8 @@ int main() {
         return 1;
     }
     
-    const char *port = "\\\\.\\COM7";
-    uint32_t baudRate = 115200;
+    const char *port = "\\\\.\\COM8";
+    uint32_t baudRate = 921600;
     
     handle = serialOpen(port, baudRate);
     if (!handle) {
@@ -68,6 +103,8 @@ int main() {
     
     CommStateMachine_t csm;
     initStateMachine(&csm);
+
+    setupConnection();
     
     HANDLE hRxThread, hTxThread;
     hRxThread = CreateThread(NULL, 0, rxThread, &csmMTX, 0, NULL);    
