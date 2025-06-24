@@ -428,10 +428,12 @@ static void MX_GPIO_Init(void)
 
 /* USER CODE BEGIN 4 */
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
+  if (GPIO_Pin == GPIO_PIN_10) {
 	sensorReading_t reading;
 	readGyro(&hi2c1, &reading);
 	readAccel(&hi2c1, &reading);
 	osMessageQueuePut(sensorReadingQHandle, &reading, 0, 0);
+  }
 }
 
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
