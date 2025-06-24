@@ -58,7 +58,7 @@ DWORD WINAPI rxThread(LPVOID lpParam) {
                     printf("Got package\r\n");
                     unpackQuaternion(csmMTX->csm.rxBuf, &q, 0);
                     csmMTX->csm.ownTokens = 32 - csmMTX->csm.ownTokens;
-                    float q2[] = {convert2012ToFloat(q.q1), convert2012ToFloat(q.q2), convert2012ToFloat(q.q3), convert2012ToFloat(q.q0)};
+                    float q2[] = {convert2012ToFloat(q.x), convert2012ToFloat(q.y), convert2012ToFloat(q.z), convert2012ToFloat(q.w)};
                     sendQuaternion(q2);
                 }
             }

@@ -67,7 +67,7 @@ void computeQuaternions(computeQuaternionsArguments_t* arguments) {
             Message_t msg = {
                 .type = QUATERNIONS_TYPE,
                 .payload = {
-                    .quaternions = {md.q0, md.q1, md.q2, md.q3},
+                    .quaternions = {md.w, md.x, md.y, md.z},
                 }
             };
             osMessageQueuePut(arguments->transmitterQueueID, &msg, 0, 0);

@@ -7,7 +7,7 @@ struct sensorData {
 };
 /// @brief Data and result of the Mahony Algorithm in fixed point
 struct mahonyData {
-    int32_t q0, q1, q2, q3; // quaternion of sensor frame relative to auxiliary frame
+    int32_t w, x, y, z; // quaternion of sensor frame relative to auxiliary frame
     int32_t integralFBx,  integralFBy, integralFBz; // integral error terms scaled by Ki
 };
 

@@ -144,10 +144,10 @@ static void testQuaternionPayload() {
 
     struct mahonyData q;
     TEST_ASSERT_EQUAL_UINT8(0, unpackQuaternion(packet, &q, 1));
-    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[0], q.q0);
-    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[1], q.q1);
-    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[2], q.q2);
-    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[3], q.q3);
+    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[0], q.w);
+    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[1], q.x);
+    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[2], q.y);
+    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[3], q.z);
 }
 
 void runTestCommunication() {
