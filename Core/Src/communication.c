@@ -43,7 +43,7 @@ uint8_t updateStateMachine(CommStateMachine_t *csm, uint8_t byte) {
         break;
     
     case CommFCT:
-        if (csm->destinationTokens < 32) {
+        if (csm->destinationTokens < 64) {
             csm->destinationTokens += 1;
         }
         if (csm->state == CONNECTING && csm->destinationTokens >= 4) {

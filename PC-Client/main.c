@@ -51,15 +51,19 @@ DWORD WINAPI rxThread(LPVOID lpParam) {
     for (;;) {
         int bytesRead = serialRead(handle, bytes, 256, 1);
         if (bytesRead > 0) {
-            //printf("%c",byte);
             WaitForSingleObject(csmMTX->mutex, INFINITE);
             for (int i = 0; i < sizeof(bytes); i++) {
+                //printf("%c",bytes[i]);
+                //printf("0X%X",bytes[i]);
                 if (updateStateMachine(&csmMTX->csm, bytes[i]) == 1) {
                     printf("Got package\r\n");
                     unpackQuaternion(csmMTX->csm.rxBuf, &q, 0);
                     csmMTX->csm.ownTokens = 32 - csmMTX->csm.ownTokens;
                     float q2[] = {convert2012ToFloat(q.q1), convert2012ToFloat(q.q2), convert2012ToFloat(q.q3), convert2012ToFloat(q.q0)};
                     sendQuaternion(q2);
+                }
+                if (csmMTX->csm.bytesRead % 8 == 0) {
+                    csmMTX->csm.ownTokens++;
                 }
             }
             ReleaseMutex(csmMTX->mutex); 
@@ -76,12 +80,18 @@ DWORD WINAPI txThread(LPVOID lpParam) {
     uint8_t fct[1] = {CommFCT};
     for (;;) {
         serialWrite(handle, nul, sizeof(nul));
+        serialWrite(handle, fct, sizeof(fct));
+        serialWrite(handle, fct, sizeof(fct));
+        serialWrite(handle, fct, sizeof(fct));
         WaitForSingleObject(csmMTX->mutex, INFINITE);
-        if (csmMTX->csm.ownTokens > 0) {
+        // If we are connected AND we have tokens to send
+        if (csmMTX->csm.state != LISTENING && csmMTX->csm.ownTokens > 0) {
             serialWrite(handle, fct, sizeof(fct));
+            printf("Sent FCT\r\n");
             csmMTX->csm.ownTokens--;
         }
         ReleaseMutex(csmMTX->mutex);
+        sleepFor(10);
     }
 }
 

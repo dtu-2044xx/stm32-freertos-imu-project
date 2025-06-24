@@ -98,7 +98,8 @@ const osMessageQueueAttr_t rxQueue_attributes = {
 /* Definitions for commStateMTX */
 osMutexId_t commStateMTXHandle;
 const osMutexAttr_t commStateMTX_attributes = {
-  .name = "commStateMTX"
+  .name = "commStateMTX",
+  .attr_bits = osMutexRecursive | osMutexPrioInherit,
 };
 /* Definitions for calibrationSemaphore */
 osSemaphoreId_t calibrationSemaphoreHandle;
@@ -429,10 +430,10 @@ static void MX_GPIO_Init(void)
 /* USER CODE BEGIN 4 */
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
   if (GPIO_Pin == GPIO_PIN_10) {
-	sensorReading_t reading;
-	readGyro(&hi2c1, &reading);
-	readAccel(&hi2c1, &reading);
-	osMessageQueuePut(sensorReadingQHandle, &reading, 0, 0);
+    sensorReading_t reading;
+    readGyro(&hi2c1, &reading);
+    readAccel(&hi2c1, &reading);
+    osMessageQueuePut(sensorReadingQHandle, &reading, 0, 0);
   }
 }
 
@@ -567,46 +568,66 @@ void StartTxTask(void *argument)
   uint8_t nul[1] = {CommNULL};
   uint8_t fct[1] = {CommFCT};
   Message_t msg;
-  uint8_t counter = 0;
   size_t bytesToSend;
   printf("TxTask started\r\n");
   /* Infinite loop */
   for(;;)
   {
-    status = osMessageQueueGet(txQueueHandle, &msg, NULL, 1000); 
-    
-    if (status == osErrorTimeout || counter == 3) {
-      counter = 0;
+    osMutexAcquire(csmMTX.mutex, osWaitForever);
+    if (csmMTX.csm.state == LISTENING) {
+      serialWrite(&huart2, nul, sizeof(nul));
+      osMutexRelease(csmMTX.mutex);
+    } else if (csmMTX.csm.state == CONNECTING && csmMTX.csm.ownTokens > 0) {
       serialWrite(&huart2, nul, sizeof(nul));
       serialWrite(&huart2, fct, sizeof(fct));
-    } else if (status == osOK) {
-      // Calculate packet size
-      uint8_t packet[4 * 4 + HEADERSIZE];
-      bytesToSend = sizeof(packet);
-      size_t availableFCT = 0;
-      
-      /*
-      // Wait until enough FCT
-      printf("Tx waiting for FCT\r\n");
-      while (availableFCT*8 < bytesToSend){
-        osMutexAcquire(csmMTX.mutex, osWaitForever);
-        availableFCT = csmMTX.csm.destinationTokens;
-        osMutexRelease(csmMTX.mutex);
-      }
-      
-      // Deduct FCT
-      osMutexAcquire(csmMTX.mutex, osWaitForever);
-      csmMTX.csm.destinationTokens -= bytesToSend/8;
+      csmMTX.csm.ownTokens--;
       osMutexRelease(csmMTX.mutex);
-      */
+    } else if (csmMTX.csm.state == RUNNING) {
+      osMutexRelease(csmMTX.mutex);
       
-      // Pack and send message
-      packMessage(&msg, packet, bytesToSend);
-      serialWrite(&huart2, packet, bytesToSend);
-      HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
-      counter++;
+      // Wait 1 second for a new message
+      status = osMessageQueueGet(txQueueHandle, &msg, NULL, 1000); 
+      
+      // If timeout then send a NULL as keep-alive, or for establishing a connection
+      if (status == osErrorTimeout) {
+        serialWrite(&huart2, nul, sizeof(nul));
+      }
+
+      osMutexAcquire(csmMTX.mutex, osWaitForever);
+      // If we're not listening then send FCT, if we have any
+      if (csmMTX.csm.state != LISTENING && csmMTX.csm.ownTokens > 0) {
+        serialWrite(&huart2, fct, sizeof(fct));
+        csmMTX.csm.ownTokens--;
+      }
+      osMutexRelease(csmMTX.mutex);
+
+      // If we have a message, and enough FCT then send message
+      if (status == osOK) {
+        // Calculate packet size
+        uint8_t packet[4 * 4 + HEADERSIZE];
+        bytesToSend = sizeof(packet);
+        size_t availableFCT = 0;
+        
+        // Wait until enough FCT
+        while (availableFCT*8 < bytesToSend){
+          osMutexAcquire(csmMTX.mutex, osWaitForever);
+          availableFCT = csmMTX.csm.destinationTokens;
+          osMutexRelease(csmMTX.mutex);
+        }
+        
+        // Deduct FCT
+        osMutexAcquire(csmMTX.mutex, osWaitForever);
+        csmMTX.csm.destinationTokens -= bytesToSend/8;
+        osMutexRelease(csmMTX.mutex);
+        
+        // Pack and send message
+        packMessage(&msg, packet, bytesToSend);
+        serialWrite(&huart2, packet, bytesToSend);
+        HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
+      } 
+    } else {
+        osMutexRelease(csmMTX.mutex);
     }
-    
   }
   /* USER CODE END StartTxTask */
 }
