@@ -219,12 +219,16 @@ int main(void)
 
   /* Create the thread(s) */
   /* creation of computeTask */
-  computeTaskHandle = osThreadNew(startComputeTask, NULL, &computeTask_attributes);
+  static computeQuaternionsArguments_t computeQuaternionsArguments;
+  computeQuaternionsArguments.calibrationSemaphoreID = calibrationSemaphoreHandle;
+  computeQuaternionsArguments.sensorReadingQueueID = sensorReadingQHandle;
+  computeQuaternionsArguments.transmitterQueueID = txQueueHandle;
+  computeTaskHandle = osThreadNew(startComputeTask, &computeQuaternionsArguments, &computeTask_attributes);
 
   /* creation of calibrationTask */
   static calibrateSensorArguments_t calibrateSensorArguments;
   calibrateSensorArguments.messageQueueID = sensorReadingQHandle;
-  calibrateSensorArguments.semaphoreID= calibrationSemaphoreHandle;
+  calibrateSensorArguments.semaphoreID = calibrationSemaphoreHandle;
   calibrationTaskHandle = osThreadNew(calibrateSensorTask, &calibrateSensorArguments, &calibrationTask_attributes);
 
   /* creation of rxTask */
@@ -462,40 +466,8 @@ void startComputeTask(void *argument)
 {
   /* USER CODE BEGIN 5 */
   /* Infinite loop */
-  osSemaphoreAcquire(calibrationSemaphoreHandle, osWaitForever);
-  osStatus_t status;
-  sensorReading_t reading;
-  struct mahonyData md = {1 << FIX12_SHIFT, 0, 0, 0, 0, 0};
-  for(;;)
-  {
-    status = osMessageQueueGet(sensorReadingQHandle, &reading, NULL, osWaitForever);
-    if (status == osOK) {
-      scaleAndCalibrateSensorReading(&reading);
-
-      //printReadings(reading);
-      struct sensorData sd = {
-        .accelerometerX = reading.ax >> 4,
-        .accelerometerY = reading.ay >> 4,
-        .accelerometerZ = reading.az >> 4,
-        .gyroscopeX = (reading.gx >> 4) / DEG_TO_RAD,
-        .gyroscopeY = (reading.gy >> 4) / DEG_TO_RAD,
-        .gyroscopeZ = (reading.gz >> 4) / DEG_TO_RAD,
-        .magnemometerX = 0 >> 4,
-        .magnemometerY = 0 >> 4,
-        .magnemometerZ = 0 >> 4,
-      };
-      printSensorData(sd);
-      mahony(sd, &md);
-      //printQuaternion(md);
-      Message_t msg = {
-        .type = QUATERNIONS_TYPE,
-        .payload = {
-          .quaternions = {md.q0, md.q1, md.q2, md.q3},
-        }
-      };
-      osMessageQueuePut(txQueueHandle, &msg, 0, 0);
-    }
-  }
+  computeQuaternions((computeQuaternionsArguments_t*) argument);
+  osThreadExit();
   /* USER CODE END 5 */
 }
 

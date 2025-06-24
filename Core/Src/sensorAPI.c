@@ -1,4 +1,7 @@
 #include "sensorAPI.h"
+#include "communication.h"
+#include "fixedPoint.h"
+#include "sensorFusion.h"
 
 static sensorCalibration_t calibration = {0, 0, 0};
 
@@ -24,7 +27,7 @@ void calibrateSensor(calibrateSensorArguments_t* arguments) {
     uint8_t q = 6;
     clearInterruptFlag();
     for (uint8_t i = 0; i < 1 << q; i++) {
-        if (osMessageQueueGet((arguments->messageQueueID), &reading, NULL, osWaitForever) != osOK) {
+        if (osMessageQueueGet(arguments->messageQueueID, &reading, NULL, osWaitForever) != osOK) {
             i--;
             continue;
         }
@@ -33,5 +36,41 @@ void calibrateSensor(calibrateSensorArguments_t* arguments) {
         z += reading.gz >> q;
     }
     setCalibration(x, y, z);
-    osSemaphoreRelease((arguments->semaphoreID));
+    osSemaphoreRelease(arguments->semaphoreID);
+}
+
+void computeQuaternions(computeQuaternionsArguments_t* arguments) {
+    osSemaphoreAcquire(arguments->calibrationSemaphoreID, osWaitForever);
+    osStatus_t status;
+    sensorReading_t reading;
+    struct mahonyData md = {1 << FIX12_SHIFT, 0, 0, 0, 0, 0};
+    for(;;) {
+        status = osMessageQueueGet(arguments->sensorReadingQueueID, &reading, NULL, osWaitForever);
+        if (status == osOK) {
+            scaleAndCalibrateSensorReading(&reading);
+
+            //printReadings(reading);
+            struct sensorData sd = {
+            .accelerometerX = reading.ax >> 4,
+            .accelerometerY = reading.ay >> 4,
+            .accelerometerZ = reading.az >> 4,
+            .gyroscopeX = (reading.gx >> 4) / DEG_TO_RAD,
+            .gyroscopeY = (reading.gy >> 4) / DEG_TO_RAD,
+            .gyroscopeZ = (reading.gz >> 4) / DEG_TO_RAD,
+            .magnemometerX = 0 >> 4,
+            .magnemometerY = 0 >> 4,
+            .magnemometerZ = 0 >> 4,
+            };
+            printSensorData(sd);
+            mahony(sd, &md);
+            //printQuaternion(md);
+            Message_t msg = {
+                .type = QUATERNIONS_TYPE,
+                .payload = {
+                    .quaternions = {md.q0, md.q1, md.q2, md.q3},
+                }
+            };
+            osMessageQueuePut(arguments->transmitterQueueID, &msg, 0, 0);
+        }
+    }
 }
