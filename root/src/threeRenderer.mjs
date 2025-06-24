@@ -47,7 +47,7 @@ camera.lookAt(cube.position);
 window.electronAPI.onUpdateQuaternion((value) => {
     if (cube) {
         const quat = new THREE.Quaternion(...value)
-        cube.quaternion.copy(quat.normalize());
+        if (quat.length() > 0.8 && quat.length() < 1.2) cube.quaternion.copy(quat);
     }
 });
 
