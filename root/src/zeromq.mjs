@@ -1,32 +1,33 @@
+import { app } from 'electron'
 import * as zmq from 'zeromq';
 
 let sock;
+let mainWindow;
 
-export function setupConnection() {
-    console.log('connecting to hello world server...');
+export function setupConnection(mWindow) {
+    mainWindow = mWindow;
+    console.log('Connecting...');
     sock = new zmq.Pair();
     sock.connect('tcp://localhost:5555');
     console.log('Bound to port 5555');
+    return sock;
 }
 
-export async function receiveMessage(mainWindow) {
+export async function receiveMessage() {
     for await (const [hdrBuf, payload] of sock) {
-        try{
-
-            const header = hdrBuf.toString();
-            if (header === "quaternion") {
+        const header = hdrBuf.toString();
+        switch (header) {
+            case 'quaternion':
                 const quat = new Float32Array(payload.buffer, 0, 4);
-                // console.log('Received a quaternion:', quat);
-                
-                mainWindow.webContents.send('update-quaternion', quat)
-                
-                
-            } else if (header === "command") {
-                console.log('Received a command:', payload.toString())
-            }
-        } catch(err){
-            console.error('Error processing message:', err);
+                mainWindow.webContents.send('update-quaternion', quat);
+                break;
 
+            case 'command':
+                console.log('Received a command:', payload.toString())
+                break;
+
+            default:
+                console.log('Received some other type of data');
         }
     }
 }
@@ -36,17 +37,8 @@ export async function sendCommand(cmd) {
     await sock.send(cmd);
 }
 
-export async function testSocket(mainWindow) {
-    
-    setInterval(() => {
-        sendCommand()
-    }, 5000);
-
-    receiveMessage(mainWindow).catch(err => {
-        console.error('Fatal receiveMessage error:', err);
-    });
-
-    process.on('SIGINT', function() {
-        sock.close()
-    });
-}
+app.on('before-quit', () => {
+    if (sock) {
+        sock.close();
+    }
+})

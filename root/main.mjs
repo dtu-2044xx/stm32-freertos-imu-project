@@ -3,7 +3,6 @@ import path from 'path'
 import { fileURLToPath } from 'url';
 import { setupConnection, receiveMessage, sendCommand } from './src/zeromq.mjs';
 
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const preloadPath = path.join(__dirname, './src/preload.mjs');
@@ -20,18 +19,15 @@ function createWindow() {
             preload: preloadPath,
             contextIsolation: true,
             sandbox: false,
-        }
+        },
     });
-
     mainWindow.loadFile('index.html');
 }
 
 app.whenReady().then(() => {
     createWindow();
-
-    setupConnection();
-    receiveMessage(mainWindow);
-    // testSocket(mainWindow);
+    setupConnection(mainWindow);
+    receiveMessage();
     console.log('Electron app is ready');
 });
 
@@ -46,5 +42,6 @@ ipcMain.on('preload-loaded', (event, message) => {
 app.on('window-all-closed', () => {
     app.quit();
 });
+
 
 
