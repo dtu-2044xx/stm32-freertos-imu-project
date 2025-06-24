@@ -17,3 +17,21 @@ void scaleAndCalibrateSensorReading(sensorReading_t* sensorReading) {
     sensorReading->ay *= ACCEL_SENSITIVITY_FIXED;
     sensorReading->az *= ACCEL_SENSITIVITY_FIXED;
 }
+
+void calibrateSensor(calibrateSensorArguments_t* arguments) {
+    sensorReading_t reading;
+    int32_t x = 0, y = 0, z = 0;
+    uint8_t q = 6;
+    clearInterruptFlag();
+    for (uint8_t i = 0; i < 1 << q; i++) {
+        if (osMessageQueueGet((arguments->messageQueueID), &reading, NULL, osWaitForever) != osOK) {
+            i--;
+            continue;
+        }
+        x += reading.gx >> q;
+        y += reading.gy >> q;
+        z += reading.gz >> q;
+    }
+    setCalibration(x, y, z);
+    osSemaphoreRelease((arguments->semaphoreID));
+}

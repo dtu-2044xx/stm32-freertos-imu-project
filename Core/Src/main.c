@@ -116,7 +116,7 @@ static void MX_GPIO_Init(void);
 static void MX_USART2_UART_Init(void);
 static void MX_I2C1_Init(void);
 void startComputeTask(void *argument);
-void calibrateSensor(void *argument);
+void calibrateSensorTask(void *argument);
 void StartRxTask(void *argument);
 void StartTxTask(void *argument);
 
@@ -222,7 +222,10 @@ int main(void)
   computeTaskHandle = osThreadNew(startComputeTask, NULL, &computeTask_attributes);
 
   /* creation of calibrationTask */
-  calibrationTaskHandle = osThreadNew(calibrateSensor, NULL, &calibrationTask_attributes);
+  static calibrateSensorArguments_t calibrateSensorArguments;
+  calibrateSensorArguments.messageQueueID = sensorReadingQHandle;
+  calibrateSensorArguments.semaphoreID= calibrationSemaphoreHandle;
+  calibrationTaskHandle = osThreadNew(calibrateSensorTask, &calibrateSensorArguments, &calibrationTask_attributes);
 
   /* creation of rxTask */
   rxTaskHandle = osThreadNew(StartRxTask, NULL, &rxTask_attributes);
@@ -496,34 +499,20 @@ void startComputeTask(void *argument)
   /* USER CODE END 5 */
 }
 
-/* USER CODE BEGIN Header_calibrateSensor */
+/* USER CODE BEGIN Header_calibrateSensorTask */
 /**
 * @brief Function implementing the calibrationTask thread.
 * @param argument: Not used
 * @retval None
 */
-/* USER CODE END Header_calibrateSensor */
-void calibrateSensor(void *argument)
+/* USER CODE END Header_calibrateSensorTask */
+void calibrateSensorTask(void *argument)
 {
-  /* USER CODE BEGIN calibrateSensor */
-  sensorReading_t reading;
-	int32_t x = 0, y = 0, z = 0;
-	uint8_t q = 6;
-  clearInterruptFlag(&hi2c1);
-  for (uint8_t i = 0; i < 1 << q; i++) {
-    if (osMessageQueueGet(sensorReadingQHandle, &reading, NULL, osWaitForever) != osOK) {
-      i--;
-      continue;
-    }
-		x += reading.gx >> q;
-		y += reading.gy >> q;
-		z += reading.gz >> q;
-	}
-  setCalibration(x, y, z);
-  osSemaphoreRelease(calibrationSemaphoreHandle);
+  /* USER CODE BEGIN calibrateSensorTask */
+  calibrateSensor((calibrateSensorArguments_t*) argument);
   osThreadExit();
   /* Infinite loop */
-  /* USER CODE END calibrateSensor */
+  /* USER CODE END calibrateSensorTask */
 }
 
 /* USER CODE BEGIN Header_StartRxTask */
