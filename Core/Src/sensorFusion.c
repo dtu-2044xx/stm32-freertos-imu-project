@@ -20,24 +20,23 @@ void mahony(struct sensorData sensorData, struct mahonyData* mahonyData) {
     int32_t magnemometerX = sensorData.magnemometerX;
     int32_t magnemometerY = sensorData.magnemometerY;
     int32_t magnemometerZ = sensorData.magnemometerZ;
-    uint8_t useMagnemometer = magnemometerX || magnemometerY || magnemometerZ;
+    uint32_t useMagnemometer = magnemometerX || magnemometerY || magnemometerZ;
     uint32_t useAccelerometer = accelerometerX || accelerometerY || accelerometerZ;
 
-    int32_t one = 1 << FIX12_SHIFT;
-    int32_t recipNorm;
+    int32_t length;
     if (useAccelerometer) {
         // Normalize accelerometer measurement
-        recipNorm = sqrtApproximation(FIX12_MULT(accelerometerX, accelerometerX) + FIX12_MULT(accelerometerY, accelerometerY) + FIX12_MULT(accelerometerZ, accelerometerZ));
-        accelerometerX = FIX12_DIV(accelerometerX, recipNorm);
-        accelerometerY = FIX12_DIV(accelerometerY, recipNorm);
-        accelerometerZ = FIX12_DIV(accelerometerZ, recipNorm);     
+        length = sqrtApproximation(FIX12_MULT(accelerometerX, accelerometerX) + FIX12_MULT(accelerometerY, accelerometerY) + FIX12_MULT(accelerometerZ, accelerometerZ));
+        accelerometerX = FIX12_DIV(accelerometerX, length);
+        accelerometerY = FIX12_DIV(accelerometerY, length);
+        accelerometerZ = FIX12_DIV(accelerometerZ, length);     
         
         // Normalize magnetometer measurement
         if (useMagnemometer) {
-            recipNorm = sqrtApproximation(FIX12_MULT(magnemometerX, magnemometerX) + FIX12_MULT(magnemometerY, magnemometerY) + FIX12_MULT(magnemometerZ, magnemometerZ));
-            magnemometerX = FIX12_DIV(magnemometerX, recipNorm);
-            magnemometerY = FIX12_DIV(magnemometerY, recipNorm);
-            magnemometerZ = FIX12_DIV(magnemometerZ, recipNorm);   
+            length = sqrtApproximation(FIX12_MULT(magnemometerX, magnemometerX) + FIX12_MULT(magnemometerY, magnemometerY) + FIX12_MULT(magnemometerZ, magnemometerZ));
+            magnemometerX = FIX12_DIV(magnemometerX, length);
+            magnemometerY = FIX12_DIV(magnemometerY, length);
+            magnemometerZ = FIX12_DIV(magnemometerZ, length);   
         }
 
         // Auxiliary variables to avoid repeated arithmetic
@@ -120,11 +119,11 @@ void mahony(struct sensorData sensorData, struct mahonyData* mahonyData) {
     mahonyData->z += FIX12_MULT(qa, gyroscopeZ) + FIX12_MULT(qb, gyroscopeY) - FIX12_MULT(qc, gyroscopeX); 
 
     // Normalize quaternion
-    recipNorm = sqrtApproximation(FIX12_MULT(mahonyData->w, mahonyData->w) + FIX12_MULT(mahonyData->x, mahonyData->x) + FIX12_MULT(mahonyData->y, mahonyData->y) + FIX12_MULT(mahonyData->z, mahonyData->z));
-    mahonyData->w = FIX12_DIV(mahonyData->w, recipNorm);
-    mahonyData->x = FIX12_DIV(mahonyData->x, recipNorm);
-    mahonyData->y = FIX12_DIV(mahonyData->y, recipNorm);
-    mahonyData->z = FIX12_DIV(mahonyData->z, recipNorm);
+    length = sqrtApproximation(FIX12_MULT(mahonyData->w, mahonyData->w) + FIX12_MULT(mahonyData->x, mahonyData->x) + FIX12_MULT(mahonyData->y, mahonyData->y) + FIX12_MULT(mahonyData->z, mahonyData->z));
+    mahonyData->w = FIX12_DIV(mahonyData->w, length);
+    mahonyData->x = FIX12_DIV(mahonyData->x, length);
+    mahonyData->y = FIX12_DIV(mahonyData->y, length);
+    mahonyData->z = FIX12_DIV(mahonyData->z, length);
 }
 
 void printSensorData(struct sensorData sensorData) {
@@ -143,13 +142,6 @@ void printQuaternion(struct mahonyData mahonyData) {
     printf("    y (%d): ", mahonyData.y); printFix2012(mahonyData.y);
     printf("    z (%d): ", mahonyData.z); printFix2012(mahonyData.z);
     printf("\n\r");
-}
-
-/// @brief Returns the inverse square root of a fixed point number
-/// @param a A fixed point number
-/// @return 1/sqrt(a)
-int32_t invSqrt(int32_t a) {
-    return FIX12_DIV(1 << FIX12_SHIFT, sqrtApproximation(a));
 }
 
 /// @brief Returns an approximation of the square root of a fixed point number. Based upon https://en.wikipedia.org/wiki/Newton%27s_method#Use_of_Newton's_method_to_compute_square_roots
