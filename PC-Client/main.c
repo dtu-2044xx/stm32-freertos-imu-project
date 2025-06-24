@@ -102,9 +102,6 @@ int main() {
         printf("Could not open port\n");
         return 1;
     }
-    
-    CommStateMachine_t csm;
-    initStateMachine(&csm);
 
     setupConnection();
     
