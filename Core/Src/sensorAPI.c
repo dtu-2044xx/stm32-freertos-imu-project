@@ -61,9 +61,10 @@ void computeQuaternions(computeQuaternionsArguments_t* arguments) {
             .magnemometerY = 0 >> 4,
             .magnemometerZ = 0 >> 4,
             };
-            printSensorData(sd);
+            //printSensorData(sd);
             mahony(sd, &md);
             //printQuaternion(md);
+            /*
             Message_t msg = {
                 .type = QUATERNIONS_TYPE,
                 .payload = {
@@ -71,6 +72,13 @@ void computeQuaternions(computeQuaternionsArguments_t* arguments) {
                 }
             };
             osMessageQueuePut(arguments->transmitterQueueID, &msg, 0, 0);
+            */
+           osMutexAcquire(arguments->quatMutex, osWaitForever);
+           arguments->quat.w = md.w;
+           arguments->quat.x = md.x;
+           arguments->quat.y = md.y;
+           arguments->quat.z = md.z;
+           osMutexRelease(arguments->quatMutex);
         }
     }
 }

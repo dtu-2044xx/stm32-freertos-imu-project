@@ -102,6 +102,8 @@ int main() {
         printf("Could not open port\n");
         return 1;
     }
+    // Flush serial buffer
+    PurgeComm(handle, PURGE_RXCLEAR | PURGE_TXCLEAR);
 
     setupConnection();
     

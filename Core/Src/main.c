@@ -79,7 +79,7 @@ osThreadId_t txTaskHandle;
 const osThreadAttr_t txTask_attributes = {
   .name = "txTask",
   .stack_size = 128 * 4,
-  .priority = (osPriority_t) osPriorityNormal,
+  .priority = (osPriority_t) osPriorityAboveNormal,
 };
 /* Definitions for sensorReadingQ */
 osMessageQueueId_t sensorReadingQHandle;
@@ -223,6 +223,11 @@ int main(void)
   computeQuaternionsArguments.calibrationSemaphoreID = calibrationSemaphoreHandle;
   computeQuaternionsArguments.sensorReadingQueueID = sensorReadingQHandle;
   computeQuaternionsArguments.transmitterQueueID = txQueueHandle;
+  computeQuaternionsArguments.quatMutex = osMutexNew(NULL);
+  computeQuaternionsArguments.quat.w = 1;
+  computeQuaternionsArguments.quat.x = 0;
+  computeQuaternionsArguments.quat.y = 0;
+  computeQuaternionsArguments.quat.z = 0;
   computeTaskHandle = osThreadNew(startComputeTask, &computeQuaternionsArguments, &computeTask_attributes);
 
   /* creation of calibrationTask */
@@ -235,7 +240,7 @@ int main(void)
   rxTaskHandle = osThreadNew(StartRxTask, NULL, &rxTask_attributes);
 
   /* creation of txTask */
-  txTaskHandle = osThreadNew(StartTxTask, NULL, &txTask_attributes);
+  txTaskHandle = osThreadNew(StartTxTask, &computeQuaternionsArguments, &txTask_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -527,16 +532,45 @@ void StartRxTask(void *argument)
 void StartTxTask(void *argument)
 {
   /* USER CODE BEGIN StartTxTask */
+  computeQuaternionsArguments_t* args = (computeQuaternionsArguments_t*) argument;
   osStatus_t status;
   uint8_t nul[1] = {CommNULL};
   uint8_t fct[1] = {CommFCT};
   Message_t msg;
   uint8_t counter = 0;
   size_t bytesToSend;
+  CommState state;
   printf("TxTask started\r\n");
   /* Infinite loop */
   for(;;)
   {
+    osDelay(32);
+
+    serialWrite(&huart2, nul, sizeof(nul));
+    serialWrite(&huart2, fct, sizeof(fct));
+
+    osMutexAcquire(csmMTX.mutex, osWaitForever);
+    state = csmMTX.csm.state;
+    osMutexRelease(csmMTX.mutex);
+    
+    if (state == RUNNING) {
+      osMutexAcquire(args->quatMutex,osWaitForever);
+      Message_t msg = {
+        .type = QUATERNIONS_TYPE,
+        .payload = {
+            .quaternions = {args->quat.w, args->quat.x, args->quat.y, args->quat.z},
+        }
+      };
+      osMutexRelease(args->quatMutex);
+
+      uint8_t packet[4 * 4 + HEADERSIZE];
+      bytesToSend = sizeof(packet);
+      packMessage(&msg, packet, bytesToSend);
+      serialWrite(&huart2, packet, bytesToSend);
+      HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
+    }
+
+    /*
     status = osMessageQueueGet(txQueueHandle, &msg, NULL, 1000); 
     
     if (status == osErrorTimeout || counter == 3) {
@@ -549,7 +583,6 @@ void StartTxTask(void *argument)
       bytesToSend = sizeof(packet);
       // size_t availableFCT = 0;
       
-      /*
       // Wait until enough FCT
       printf("Tx waiting for FCT\r\n");
       while (availableFCT*8 < bytesToSend){
@@ -562,7 +595,6 @@ void StartTxTask(void *argument)
       osMutexAcquire(csmMTX.mutex, osWaitForever);
       csmMTX.csm.destinationTokens -= bytesToSend/8;
       osMutexRelease(csmMTX.mutex);
-      */
       
       // Pack and send message
       packMessage(&msg, packet, bytesToSend);
@@ -570,7 +602,7 @@ void StartTxTask(void *argument)
       HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
       counter++;
     }
-    
+    */
   }
   /* USER CODE END StartTxTask */
 }
