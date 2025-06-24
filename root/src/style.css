@@ -68,4 +68,5 @@ textarea#cli {
     border: none;
     outline: none;
     scrollbar-width: none;
+    display: none;
 }
