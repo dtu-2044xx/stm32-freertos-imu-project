@@ -26,6 +26,8 @@ const buffer = new CircularBuffer(500);
 const output = document.getElementById('output');
 
 window.electronAPI.onUpdateQuaternion((value) => {
+  const quaternionLength = Math.sqrt(value[0] ** 2 + value[1] ** 2 + value[2] ** 2 + value[3] ** 2);
+  if (quaternionLength < 0.8 || quaternionLength > 1.2) return;
   buffer.push(formatQuaternion(value) + '\n');
   output.value = buffer.toString();
   output.scrollTop = output.scrollHeight;
