@@ -22,7 +22,6 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "io.h"
 #include <stdio.h>
 #include "ansi.h"
 #include "sensorFusion.h"
@@ -30,6 +29,8 @@
 #include "communication.h"
 #include "serial.h"
 #include "timer.h"
+#include "sensorAPI.h"
+#include "sensorHAL.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -429,10 +430,10 @@ static void MX_GPIO_Init(void)
 /* USER CODE BEGIN 4 */
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
   if (GPIO_Pin == GPIO_PIN_10) {
-	sensorReading_t reading;
-	readGyro(&hi2c1, &reading);
-	readAccel(&hi2c1, &reading);
-	osMessageQueuePut(sensorReadingQHandle, &reading, 0, 0);
+    sensorReading_t reading;
+    readGyro(&reading);
+    readAccel(&reading);
+    osMessageQueuePut(sensorReadingQHandle, &reading, 0, 0);
   }
 }
 
@@ -466,6 +467,8 @@ void startComputeTask(void *argument)
   {
     status = osMessageQueueGet(sensorReadingQHandle, &reading, NULL, osWaitForever);
     if (status == osOK) {
+      scaleAndCalibrateSensorReading(&reading);
+
       //printReadings(reading);
       struct sensorData sd = {
         .accelerometerX = reading.ax >> 4,
@@ -583,7 +586,7 @@ void StartTxTask(void *argument)
       // Calculate packet size
       uint8_t packet[4 * 4 + HEADERSIZE];
       bytesToSend = sizeof(packet);
-      size_t availableFCT = 0;
+      // size_t availableFCT = 0;
       
       /*
       // Wait until enough FCT
