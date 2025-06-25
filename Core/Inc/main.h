@@ -39,17 +39,9 @@ extern "C" {
 /* USER CODE BEGIN ET */
 
 typedef struct {
-	osMessageQueueId_t messageQueueID;
-    osSemaphoreId_t semaphoreID;
-} calibrateSensorArguments_t;
-
-typedef struct {
-    osSemaphoreId_t calibrationSemaphoreID;
-    osMessageQueueId_t sensorReadingQueueID;
-    osMessageQueueId_t transmitterQueueID;
     osMutexId_t quatMutex;
     struct mahonyData quat;
-} computeQuaternionsArguments_t;
+} quatMTX_t;
 
 /* USER CODE END ET */
 

@@ -219,10 +219,8 @@ int main(void)
 
   /* Create the thread(s) */
   /* creation of computeTask */
-  static computeQuaternionsArguments_t computeQuaternionsArguments;
-  computeQuaternionsArguments.calibrationSemaphoreID = calibrationSemaphoreHandle;
-  computeQuaternionsArguments.sensorReadingQueueID = sensorReadingQHandle;
-  computeQuaternionsArguments.transmitterQueueID = txQueueHandle;
+  static quatMTX_t computeQuaternionsArguments;
+  
   computeQuaternionsArguments.quatMutex = osMutexNew(NULL);
   computeQuaternionsArguments.quat.w = 1;
   computeQuaternionsArguments.quat.x = 0;
@@ -231,10 +229,7 @@ int main(void)
   computeTaskHandle = osThreadNew(startComputeTask, &computeQuaternionsArguments, &computeTask_attributes);
 
   /* creation of calibrationTask */
-  static calibrateSensorArguments_t calibrateSensorArguments;
-  calibrateSensorArguments.messageQueueID = sensorReadingQHandle;
-  calibrateSensorArguments.semaphoreID = calibrationSemaphoreHandle;
-  calibrationTaskHandle = osThreadNew(calibrateSensorTask, &calibrateSensorArguments, &calibrationTask_attributes);
+  calibrationTaskHandle = osThreadNew(calibrateSensorTask, NULL, &calibrationTask_attributes);
 
   /* creation of rxTask */
   rxTaskHandle = osThreadNew(StartRxTask, NULL, &rxTask_attributes);
@@ -470,14 +465,14 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
 void startComputeTask(void *argument)
 {
   /* USER CODE BEGIN 5 */
-  computeQuaternionsArguments_t* arguments = (computeQuaternionsArguments_t*) argument;
+  quatMTX_t* arguments = (quatMTX_t*) argument;
   /* Infinite loop */
-  osSemaphoreAcquire(arguments->calibrationSemaphoreID, osWaitForever);
+  osSemaphoreAcquire(calibrationSemaphoreHandle, osWaitForever);
   osStatus_t status;
   sensorReading_t reading;
   struct mahonyData md = {1 << FIX12_SHIFT, 0, 0, 0, 0, 0};
   for(;;) {
-    status = osMessageQueueGet(arguments->sensorReadingQueueID, &reading, NULL, osWaitForever);
+    status = osMessageQueueGet(sensorReadingQHandle, &reading, NULL, osWaitForever);
     if (status == osOK) {
       scaleAndCalibrateSensorReading(&reading);
 
@@ -518,13 +513,12 @@ void startComputeTask(void *argument)
 void calibrateSensorTask(void *argument)
 {
   /* USER CODE BEGIN calibrateSensorTask */
-  calibrateSensorArguments_t* arguments = (calibrateSensorArguments_t*) argument;
   sensorReading_t reading;
   int32_t x = 0, y = 0, z = 0;
   uint8_t q = 6;
   clearInterruptFlag();
   for (uint8_t i = 0; i < 1 << q; i++) {
-    if (osMessageQueueGet(arguments->messageQueueID, &reading, NULL, osWaitForever) != osOK) {
+    if (osMessageQueueGet(sensorReadingQHandle, &reading, NULL, osWaitForever) != osOK) {
       i--;
       continue;
     }
@@ -533,7 +527,7 @@ void calibrateSensorTask(void *argument)
     z += reading.gz >> q;
   }
   setCalibration(x, y, z);
-  osSemaphoreRelease(arguments->semaphoreID);
+  osSemaphoreRelease(calibrationSemaphoreHandle);
   osThreadExit();
   /* Infinite loop */
   /* USER CODE END calibrateSensorTask */
@@ -579,7 +573,7 @@ void StartRxTask(void *argument)
 void StartTxTask(void *argument)
 {
   /* USER CODE BEGIN StartTxTask */
-  computeQuaternionsArguments_t* args = (computeQuaternionsArguments_t*) argument;
+  quatMTX_t* args = (quatMTX_t*) argument;
   osStatus_t status;
   uint8_t nul[1] = {CommNULL};
   uint8_t fct[1] = {CommFCT};
