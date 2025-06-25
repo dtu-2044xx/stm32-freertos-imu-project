@@ -575,7 +575,6 @@ void StartTxTask(void *argument)
 {
   /* USER CODE BEGIN StartTxTask */
   uint8_t nul[1] = {CommNULL};
-  uint8_t fct[1] = {CommFCT};
   size_t bytesToSend;
   CommState state;
   printf("TxTask started\r\n");
@@ -585,7 +584,6 @@ void StartTxTask(void *argument)
     osDelay(16);
 
     serialWrite(&huart2, nul, sizeof(nul));
-    serialWrite(&huart2, fct, sizeof(fct));
 
     osMutexAcquire(csmMTX.mutex, osWaitForever);
     state = csmMTX.csm.state;

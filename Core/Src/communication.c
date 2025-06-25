@@ -17,9 +17,7 @@ void initStateMachine(CommStateMachine_t *csm) {
     csm->bytesRead = 0;
     csm->inPacket = 0;
     csm->packetSize = 0;
-    csm->state = LISTENING;
-    csm->destinationTokens = 0;
-    csm->ownTokens = 256 / 8;
+    csm->state = CONNECTING;
     for (size_t i=0; i<256; i++) {
         csm->rxBuf[i] = 0;
     }
@@ -37,20 +35,11 @@ uint8_t updateStateMachine(CommStateMachine_t *csm, uint8_t byte) {
     switch (byte)
     {
     case CommNULL:
-        if (csm->state == LISTENING) {
-            csm->state = CONNECTING;
-        }
-        break;
-    
-    case CommFCT:
-        if (csm->destinationTokens < 32) {
-            csm->destinationTokens += 1;
-        }
-        if (csm->state == CONNECTING && csm->destinationTokens >= 4) {
+        if (csm->state == CONNECTING) {
             csm->state = RUNNING;
         }
         break;
-
+    
     case CMDStart:
         if (csm->inPacket == 0) {
             return 2;

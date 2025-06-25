@@ -7,7 +7,6 @@
 
 // Special characters
 #define CommNULL    0x7F
-#define CommFCT     0x7E
 #define CommHeader  0x7D
 
 #define CMDStart   0x7C
@@ -21,7 +20,6 @@
 
 // Enums
 typedef enum {
-    LISTENING,
     CONNECTING,
     RUNNING,
     STATE_COUNT,
@@ -39,8 +37,6 @@ typedef enum {
 // Structs
 typedef struct CommStateMachine {
     CommState state;
-    size_t destinationTokens;
-    size_t ownTokens;
     uint8_t inPacket;
     PacketType type;
     uint8_t packetSize;

@@ -67,7 +67,6 @@ DWORD WINAPI rxThread(LPVOID lpParam) {
             for (int i = 0; i < sizeof(bytes); i++) {
                 if (updateStateMachine(&csmMTX->csm, bytes[i]) == 1) {
                     unpackQuaternion(csmMTX->csm.rxBuf, &q, 0);
-                    csmMTX->csm.ownTokens = 32 - csmMTX->csm.ownTokens;
                     float q2[] = {convert2012ToFloat(q.x), convert2012ToFloat(q.y), convert2012ToFloat(q.z), convert2012ToFloat(q.w)};
                     if (getTimerMS() - lastSendTime >= 8) {
                         lastSendTime = getTimerMS();
@@ -83,13 +82,11 @@ DWORD WINAPI rxThread(LPVOID lpParam) {
 DWORD WINAPI txThread(LPVOID lpParam) {
     CSM_MTX_t* csmMTX = (CSM_MTX_t*) lpParam;
     uint8_t nul[1] = {CommNULL};
-    uint8_t fct[1] = {CommFCT};
     uint8_t cmdStart[1] = {CMDStart};
     uint8_t cmdStop[1] = {CMDStop};
     uint8_t cmd = 0x00;
     for (;;) {
         serialWrite(handle, nul, sizeof(nul));
-        serialWrite(handle, fct, sizeof(fct));
         nonBlockReceiveMessage(csmMTX);
         WaitForSingleObject(csmMTX->mutex, INFINITE);
         cmd = csmMTX->cmd;
@@ -102,6 +99,7 @@ DWORD WINAPI txThread(LPVOID lpParam) {
                 serialWrite(handle, cmdStart, sizeof(cmdStart));
             }
         }
+        sleepFor(8);
     }
 }
 
