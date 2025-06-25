@@ -468,32 +468,18 @@ void startComputeTask(void *argument)
   osSemaphoreAcquire(calibrationSemaphoreHandle, osWaitForever);
   osStatus_t status;
   sensorReading_t reading;
-  struct mahonyData md = {1 << FIX12_SHIFT, 0, 0, 0, 0, 0};
+  struct mahonyData mahonyData = {1 << FIX12_SHIFT, 0, 0, 0, 0, 0};
   for(;;) {
     status = osMessageQueueGet(sensorReadingQHandle, &reading, NULL, osWaitForever);
     if (status == osOK) {
-      scaleAndCalibrateSensorReading(&reading);
-
-      //printReadings(reading);
-      struct sensorData sd = {
-        .accelerometerX = reading.ax >> 4,
-        .accelerometerY = reading.ay >> 4,
-        .accelerometerZ = reading.az >> 4,
-        .gyroscopeX = (reading.gx >> 4) / DEG_TO_RAD,
-        .gyroscopeY = (reading.gy >> 4) / DEG_TO_RAD,
-        .gyroscopeZ = (reading.gz >> 4) / DEG_TO_RAD,
-        .magnetometerX = 0 >> 4,
-        .magnetometerY = 0 >> 4,
-        .magnetometerZ = 0 >> 4,
-      };
-      //printSensorData(sd);
-      mahony(sd, &md);
-      //printQuaternion(md);
+      struct sensorData sensorData;
+      scaleAndCalibrateSensorReading(&sensorData, reading);
+      mahony(sensorData, &mahonyData);
       osMutexAcquire(quatMTX.quatMutex, osWaitForever);
-      quatMTX.quat.w = md.w;
-      quatMTX.quat.x = md.x;
-      quatMTX.quat.y = md.y;
-      quatMTX.quat.z = md.z;
+      quatMTX.quat.w = mahonyData.w;
+      quatMTX.quat.x = mahonyData.x;
+      quatMTX.quat.y = mahonyData.y;
+      quatMTX.quat.z = mahonyData.z;
       osMutexRelease(quatMTX.quatMutex);
     }
   }

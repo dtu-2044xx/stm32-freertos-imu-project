@@ -6,8 +6,8 @@
 #define sampleFrequency 119
 
 /// @brief Modifies the provided mahonyData using the Mahony algorithm on the sensorData and the existing mahonyData
-/// @param sensorData Data from the sensor in fixed point
-/// @param mahonyData Result of the previous run of the Mahony Algorithm in fixed point
+/// @param sensorData Data from the sensor in 20.12 fixed point
+/// @param mahonyData Result of the previous run of the Mahony Algorithm in 20.12 fixed point
 void mahony(struct sensorData sensorData, struct mahonyData* mahonyData) {
     int32_t twoKp = (1 << FIX12_SHIFT) / 5; // 2 * proportional gain (Kp)
     volatile int32_t twoKi = 0;             // 2 * integral gain (Ki)
