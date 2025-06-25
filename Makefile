@@ -10,7 +10,7 @@ client_src_dir = PC-Client
 unity_src_file = $(unity_dir)/unity.c
 common_src_files = $(stm_src_dir)/communication.c $(stm_src_dir)/fixedPoint.c $(stm_src_dir)/sensorFusion.c
 test_src_files = $(wildcard $(test_dir)/*.c)
-client_src_files = $(client_src_dir)/serialDesktop.c $(client_src_dir)/timerDesktop.c
+client_src_files = $(client_src_dir)/serialAPI.c $(client_src_dir)/timerDesktop.c
 
 # Targets
 unit_tests = $(build_dir)/runTests

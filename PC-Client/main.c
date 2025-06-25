@@ -1,4 +1,4 @@
-#include "serial.h"
+#include "serialAPI.h"
 #include <stdio.h>
 #include "communication.h"
 #include "timer.h"

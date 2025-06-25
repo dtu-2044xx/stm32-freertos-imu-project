@@ -1,4 +1,4 @@
-#include "serial.h"
+#include "serialAPI.h"
 #include <windows.h>
 
 static HANDLE hSerial;

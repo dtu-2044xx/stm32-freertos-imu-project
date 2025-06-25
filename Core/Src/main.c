@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include "ansi.h"
 #include "fixedPoint.h"
-#include "serial.h"
+#include "serialAPI.h"
 #include "sensorAPI.h"
 /* USER CODE END Includes */
 
