@@ -482,9 +482,9 @@ void startComputeTask(void *argument)
         .gyroscopeX = (reading.gx >> 4) / DEG_TO_RAD,
         .gyroscopeY = (reading.gy >> 4) / DEG_TO_RAD,
         .gyroscopeZ = (reading.gz >> 4) / DEG_TO_RAD,
-        .magnemometerX = 0 >> 4,
-        .magnemometerY = 0 >> 4,
-        .magnemometerZ = 0 >> 4,
+        .magnetometerX = 0 >> 4,
+        .magnetometerY = 0 >> 4,
+        .magnetometerZ = 0 >> 4,
       };
       //printSensorData(sd);
       mahony(sd, &md);

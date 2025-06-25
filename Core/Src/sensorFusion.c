@@ -17,10 +17,10 @@ void mahony(struct sensorData sensorData, struct mahonyData* mahonyData) {
     int32_t accelerometerX = sensorData.accelerometerX;
     int32_t accelerometerY = sensorData.accelerometerY;
     int32_t accelerometerZ = sensorData.accelerometerZ;
-    int32_t magnemometerX = sensorData.magnemometerX;
-    int32_t magnemometerY = sensorData.magnemometerY;
-    int32_t magnemometerZ = sensorData.magnemometerZ;
-    uint32_t useMagnemometer = magnemometerX || magnemometerY || magnemometerZ;
+    int32_t magnetometerX = sensorData.magnetometerX;
+    int32_t magnetometerY = sensorData.magnetometerY;
+    int32_t magnetometerZ = sensorData.magnetometerZ;
+    uint32_t useMagnetometer = magnetometerX || magnetometerY || magnetometerZ;
     uint32_t useAccelerometer = accelerometerX || accelerometerY || accelerometerZ;
 
     int32_t length;
@@ -32,11 +32,11 @@ void mahony(struct sensorData sensorData, struct mahonyData* mahonyData) {
         accelerometerZ = FIX12_DIV(accelerometerZ, length);     
         
         // Normalize magnetometer measurement
-        if (useMagnemometer) {
-            length = sqrtApproximation(FIX12_MULT(magnemometerX, magnemometerX) + FIX12_MULT(magnemometerY, magnemometerY) + FIX12_MULT(magnemometerZ, magnemometerZ));
-            magnemometerX = FIX12_DIV(magnemometerX, length);
-            magnemometerY = FIX12_DIV(magnemometerY, length);
-            magnemometerZ = FIX12_DIV(magnemometerZ, length);   
+        if (useMagnetometer) {
+            length = sqrtApproximation(FIX12_MULT(magnetometerX, magnetometerX) + FIX12_MULT(magnetometerY, magnetometerY) + FIX12_MULT(magnetometerZ, magnetometerZ));
+            magnetometerX = FIX12_DIV(magnetometerX, length);
+            magnetometerY = FIX12_DIV(magnetometerY, length);
+            magnetometerZ = FIX12_DIV(magnetometerZ, length);   
         }
 
         // Auxiliary variables to avoid repeated arithmetic
@@ -54,11 +54,11 @@ void mahony(struct sensorData sensorData, struct mahonyData* mahonyData) {
         // Reference direction of Earth's magnetic field
         int32_t zeroPointFive = 1 << (FIX12_SHIFT - 1);
         int32_t bx, bz;
-        if (useMagnemometer) {
-            int32_t hx = 2 * (FIX12_MULT(magnemometerX, zeroPointFive - yy - zz) + FIX12_MULT(magnemometerY, xy - wz) + FIX12_MULT(magnemometerZ, xz + wy));
-            int32_t hy = 2 * (FIX12_MULT(magnemometerX, xy + wz) + FIX12_MULT(magnemometerY, zeroPointFive - xx - zz) + FIX12_MULT(magnemometerZ, yz - wx));
+        if (useMagnetometer) {
+            int32_t hx = 2 * (FIX12_MULT(magnetometerX, zeroPointFive - yy - zz) + FIX12_MULT(magnetometerY, xy - wz) + FIX12_MULT(magnetometerZ, xz + wy));
+            int32_t hy = 2 * (FIX12_MULT(magnetometerX, xy + wz) + FIX12_MULT(magnetometerY, zeroPointFive - xx - zz) + FIX12_MULT(magnetometerZ, yz - wx));
             bx = sqrtApproximation(FIX12_MULT(hx, hx) + FIX12_MULT(hy, hy));
-            bz = 2 * (FIX12_MULT(magnemometerX, xz - wy) + FIX12_MULT(magnemometerY, yz + wx) + FIX12_MULT(magnemometerZ, zeroPointFive - xx - yy));
+            bz = 2 * (FIX12_MULT(magnetometerX, xz - wy) + FIX12_MULT(magnetometerY, yz + wx) + FIX12_MULT(magnetometerZ, zeroPointFive - xx - yy));
         }
 
         // Estimated direction of gravity and magnetic field
@@ -66,7 +66,7 @@ void mahony(struct sensorData sensorData, struct mahonyData* mahonyData) {
         int32_t halfvy = wx + yz;
         int32_t halfvz = ww - zeroPointFive + zz;
         int32_t halfwx, halfwy, halfwz;
-        if (useMagnemometer) {
+        if (useMagnetometer) {
             halfwx = FIX12_MULT(bx, zeroPointFive - yy - zz) + FIX12_MULT(bz, xz - wy);
             halfwy = FIX12_MULT(bx, xy - wz) + FIX12_MULT(bz, wx + yz);
             halfwz = FIX12_MULT(bx, wy + xz) + FIX12_MULT(bz, zeroPointFive - xx - yy);  
@@ -76,10 +76,10 @@ void mahony(struct sensorData sensorData, struct mahonyData* mahonyData) {
         int32_t halfex = FIX12_MULT(accelerometerY, halfvz) - FIX12_MULT(accelerometerZ, halfvy);
         int32_t halfey = FIX12_MULT(accelerometerZ, halfvx) - FIX12_MULT(accelerometerX, halfvz);
         int32_t halfez = FIX12_MULT(accelerometerX, halfvy) - FIX12_MULT(accelerometerY, halfvx);
-        if (useMagnemometer) {
-            halfex += FIX12_MULT(magnemometerY, halfwz) - FIX12_MULT(magnemometerZ, halfwy);
-            halfey += FIX12_MULT(magnemometerZ, halfwx) - FIX12_MULT(magnemometerX, halfwz);
-            halfez += FIX12_MULT(magnemometerX, halfwy) - FIX12_MULT(magnemometerY, halfwx);
+        if (useMagnetometer) {
+            halfex += FIX12_MULT(magnetometerY, halfwz) - FIX12_MULT(magnetometerZ, halfwy);
+            halfey += FIX12_MULT(magnetometerZ, halfwx) - FIX12_MULT(magnetometerX, halfwz);
+            halfez += FIX12_MULT(magnetometerX, halfwy) - FIX12_MULT(magnetometerY, halfwx);
         }
 
         // Compute and apply integral feedback if enabled

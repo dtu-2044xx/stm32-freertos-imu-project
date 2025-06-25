@@ -3,7 +3,7 @@
 
 /// @brief Data from the sensor in fixed point
 struct sensorData {
-    int32_t gyroscopeX,  gyroscopeY,  gyroscopeZ,  accelerometerX,  accelerometerY,  accelerometerZ,  magnemometerX,  magnemometerY,  magnemometerZ;
+    int32_t gyroscopeX,  gyroscopeY,  gyroscopeZ,  accelerometerX,  accelerometerY,  accelerometerZ,  magnetometerX,  magnetometerY,  magnetometerZ;
 };
 /// @brief Data and result of the Mahony Algorithm in fixed point
 struct mahonyData {
