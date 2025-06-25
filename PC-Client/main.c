@@ -75,12 +75,7 @@ DWORD WINAPI txThread(LPVOID lpParam) {
     uint8_t fct[1] = {CommFCT};
     for (;;) {
         serialWrite(handle, nul, sizeof(nul));
-        WaitForSingleObject(csmMTX->mutex, INFINITE);
-        if (csmMTX->csm.ownTokens > 0) {
-            serialWrite(handle, fct, sizeof(fct));
-            csmMTX->csm.ownTokens--;
-        }
-        ReleaseMutex(csmMTX->mutex);
+        serialWrite(handle, fct, sizeof(fct));
     }
 }
 
