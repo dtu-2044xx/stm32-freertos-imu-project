@@ -137,6 +137,7 @@ typedef struct {
   osMutexId_t mutex;
 } CSM_MTX_t;
 CSM_MTX_t csmMTX;
+quatMTX_t quatMTX;
 
 /* USER CODE END 0 */
 
@@ -219,14 +220,13 @@ int main(void)
 
   /* Create the thread(s) */
   /* creation of computeTask */
-  static quatMTX_t computeQuaternionsArguments;
   
-  computeQuaternionsArguments.quatMutex = osMutexNew(NULL);
-  computeQuaternionsArguments.quat.w = 1;
-  computeQuaternionsArguments.quat.x = 0;
-  computeQuaternionsArguments.quat.y = 0;
-  computeQuaternionsArguments.quat.z = 0;
-  computeTaskHandle = osThreadNew(startComputeTask, &computeQuaternionsArguments, &computeTask_attributes);
+  quatMTX.quatMutex = osMutexNew(NULL);
+  quatMTX.quat.w = 1;
+  quatMTX.quat.x = 0;
+  quatMTX.quat.y = 0;
+  quatMTX.quat.z = 0;
+  computeTaskHandle = osThreadNew(startComputeTask, NULL, &computeTask_attributes);
 
   /* creation of calibrationTask */
   calibrationTaskHandle = osThreadNew(calibrateSensorTask, NULL, &calibrationTask_attributes);
@@ -235,7 +235,7 @@ int main(void)
   rxTaskHandle = osThreadNew(StartRxTask, NULL, &rxTask_attributes);
 
   /* creation of txTask */
-  txTaskHandle = osThreadNew(StartTxTask, &computeQuaternionsArguments, &txTask_attributes);
+  txTaskHandle = osThreadNew(StartTxTask, &quatMTX, &txTask_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -465,7 +465,6 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
 void startComputeTask(void *argument)
 {
   /* USER CODE BEGIN 5 */
-  quatMTX_t* arguments = (quatMTX_t*) argument;
   /* Infinite loop */
   osSemaphoreAcquire(calibrationSemaphoreHandle, osWaitForever);
   osStatus_t status;
@@ -491,12 +490,12 @@ void startComputeTask(void *argument)
       //printSensorData(sd);
       mahony(sd, &md);
       //printQuaternion(md);
-      osMutexAcquire(arguments->quatMutex, osWaitForever);
-      arguments->quat.w = md.w;
-      arguments->quat.x = md.x;
-      arguments->quat.y = md.y;
-      arguments->quat.z = md.z;
-      osMutexRelease(arguments->quatMutex);
+      osMutexAcquire(quatMTX.quatMutex, osWaitForever);
+      quatMTX.quat.w = md.w;
+      quatMTX.quat.x = md.x;
+      quatMTX.quat.y = md.y;
+      quatMTX.quat.z = md.z;
+      osMutexRelease(quatMTX.quatMutex);
     }
   }
   osThreadExit();
@@ -573,7 +572,6 @@ void StartRxTask(void *argument)
 void StartTxTask(void *argument)
 {
   /* USER CODE BEGIN StartTxTask */
-  quatMTX_t* args = (quatMTX_t*) argument;
   osStatus_t status;
   uint8_t nul[1] = {CommNULL};
   uint8_t fct[1] = {CommFCT};
@@ -585,7 +583,7 @@ void StartTxTask(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    osDelay(32);
+    osDelay(16);
 
     serialWrite(&huart2, nul, sizeof(nul));
     serialWrite(&huart2, fct, sizeof(fct));
@@ -595,14 +593,14 @@ void StartTxTask(void *argument)
     osMutexRelease(csmMTX.mutex);
     
     if (state == RUNNING) {
-      osMutexAcquire(args->quatMutex,osWaitForever);
+      osMutexAcquire(quatMTX.quatMutex,osWaitForever);
       Message_t msg = {
         .type = QUATERNIONS_TYPE,
         .payload = {
-            .quaternions = {args->quat.w, args->quat.x, args->quat.y, args->quat.z},
+            .quaternions = {quatMTX.quat.w, quatMTX.quat.x, quatMTX.quat.y, quatMTX.quat.z},
         }
       };
-      osMutexRelease(args->quatMutex);
+      osMutexRelease(quatMTX.quatMutex);
 
       uint8_t packet[4 * 4 + HEADERSIZE];
       bytesToSend = sizeof(packet);
