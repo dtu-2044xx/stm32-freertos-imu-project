@@ -26,7 +26,6 @@
 #include "ansi.h"
 #include "fixedPoint.h"
 #include "serial.h"
-#include "timer.h"
 #include "sensorAPI.h"
 #include "sensorHAL.h"
 /* USER CODE END Includes */
