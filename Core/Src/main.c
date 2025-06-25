@@ -572,11 +572,8 @@ void StartRxTask(void *argument)
 void StartTxTask(void *argument)
 {
   /* USER CODE BEGIN StartTxTask */
-  osStatus_t status;
   uint8_t nul[1] = {CommNULL};
   uint8_t fct[1] = {CommFCT};
-  Message_t msg;
-  uint8_t counter = 0;
   size_t bytesToSend;
   CommState state;
   printf("TxTask started\r\n");
