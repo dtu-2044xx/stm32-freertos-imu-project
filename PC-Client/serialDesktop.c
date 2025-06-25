@@ -1,22 +1,23 @@
 #include "serial.h"
-
 #include <windows.h>
 
-SerialHandle_t serialOpen(const char* port, uint32_t baudRate){
-    HANDLE hSerial = CreateFile(
+static HANDLE hSerial;
+
+uint8_t serialOpen(SerialHandle_t* handle, const char* port, uint32_t baudRate) {
+    hSerial = CreateFile(
         port,
         GENERIC_READ | GENERIC_WRITE,
         0, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
 
     if (hSerial == INVALID_HANDLE_VALUE) {
-        return NULL;
+        return 1;
     }
 
     DCB dcbSerialParams = {0};
     dcbSerialParams.DCBlength = sizeof(dcbSerialParams);
     if (!GetCommState(hSerial, &dcbSerialParams)) {
         CloseHandle(hSerial);
-        return NULL;
+        return 2;
     }
 
     dcbSerialParams.BaudRate = baudRate;
@@ -28,36 +29,40 @@ SerialHandle_t serialOpen(const char* port, uint32_t baudRate){
 
     if (!SetCommState(hSerial, &dcbSerialParams)) {
         CloseHandle(hSerial);
-        return NULL;
+        return 3;
     }
 
-    return (SerialHandle_t) hSerial;
+    return 0;
 }
 
-void serialClose(SerialHandle_t handle) {
-    if (handle == NULL) return;
-    CloseHandle((HANDLE) handle);
+void serialClose() {
+    if (hSerial == NULL) return;
+    CloseHandle(hSerial);
 }
 
-int serialRead(SerialHandle_t handle, uint8_t* buffer, size_t bytesToRead, uint32_t timeoutMS) {
-    if (handle == NULL) return 1;
+int serialRead(uint8_t* buffer, size_t bytesToRead, uint32_t timeoutMS) {
+    if (hSerial == NULL) return 1;
     COMMTIMEOUTS timeouts = {0};
     timeouts.ReadIntervalTimeout = 0;
     timeouts.ReadTotalTimeoutConstant = timeoutMS;
     timeouts.ReadTotalTimeoutMultiplier = 0;
-    if (!SetCommTimeouts((HANDLE)handle, &timeouts)) {
+    if (!SetCommTimeouts(hSerial, &timeouts)) {
         return -1;
     }
     DWORD bytes_read = 0;
-    if (ReadFile((HANDLE) handle, buffer, bytesToRead, &bytes_read, NULL)) {
+    if (ReadFile(hSerial, buffer, bytesToRead, &bytes_read, NULL)) {
         return bytes_read;
     }
     return -1;
 }
 
-uint8_t serialWrite(SerialHandle_t handle, uint8_t* buffer, size_t bytesToWrite) {
-    if (handle == NULL) return 1;
+uint8_t serialWrite(uint8_t* buffer, size_t bytesToWrite) {
+    if (hSerial == NULL) return 1;
 
     DWORD bytesWritten = 0;
-    return WriteFile((HANDLE) handle, buffer, bytesToWrite, &bytesWritten, NULL) && (bytesWritten == bytesToWrite);
+    return WriteFile(hSerial, buffer, bytesToWrite, &bytesWritten, NULL) && (bytesWritten == bytesToWrite);
+}
+
+void flushBuffer() {
+    PurgeComm(hSerial, PURGE_RXCLEAR | PURGE_TXCLEAR);
 }

@@ -13,8 +13,6 @@ typedef struct {
   uint8_t cmd;
 } CSM_MTX_t;
 
-SerialHandle_t handle;
-
 void *zmqsocket;
 
 void setupConnection() {
@@ -61,7 +59,7 @@ DWORD WINAPI rxThread(LPVOID lpParam) {
     int32_t q[4];
     size_t lastSendTime = getTimerMS();
     for (;;) {
-        int bytesRead = serialRead(handle, bytes, 256, 1);
+        int bytesRead = serialRead(bytes, 256, 1);
         if (bytesRead > 0) {
             WaitForSingleObject(csmMTX->mutex, INFINITE);
             for (int i = 0; i < sizeof(bytes); i++) {
@@ -86,7 +84,7 @@ DWORD WINAPI txThread(LPVOID lpParam) {
     uint8_t cmdStop[1] = {CMDStop};
     uint8_t cmd = 0x00;
     for (;;) {
-        serialWrite(handle, nul, sizeof(nul));
+        serialWrite(nul, sizeof(nul));
         nonBlockReceiveMessage(csmMTX);
         WaitForSingleObject(csmMTX->mutex, INFINITE);
         cmd = csmMTX->cmd;
@@ -94,9 +92,9 @@ DWORD WINAPI txThread(LPVOID lpParam) {
         ReleaseMutex(csmMTX->mutex);
         if (cmd != 0) {
             if (cmd == CMDStop) {
-                serialWrite(handle, cmdStop, sizeof(cmdStop));
+                serialWrite(cmdStop, sizeof(cmdStop));
             } else if (cmd == CMDStart) {
-                serialWrite(handle, cmdStart, sizeof(cmdStart));
+                serialWrite(cmdStart, sizeof(cmdStart));
             }
         }
         sleepFor(8);
@@ -116,13 +114,12 @@ int main() {
     const char *port = "\\\\.\\COM8";
     uint32_t baudRate = 921600;
     
-    handle = serialOpen(port, baudRate);
-    if (!handle) {
+    if (serialOpen(NULL, port, baudRate)) {
         printf("Could not open port\n");
         return 1;
     }
     // Flush serial buffer
-    PurgeComm(handle, PURGE_RXCLEAR | PURGE_TXCLEAR);
+    flushBuffer();
 
     setupConnection();
     

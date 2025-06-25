@@ -126,8 +126,7 @@ int _write(int file, char *ptr, int len) {
     HAL_UART_Transmit(&huart2, (uint8_t*) ptr, len, HAL_MAX_DELAY);
     return len;
 }
-// Contains the most recently received byte
-uint8_t uartRxByte;
+
 
 // Communication state-machine with mutex
 CSM_MTX_t csmMTX;
@@ -176,6 +175,7 @@ int main(void)
   printf("Done waiting\r\n");
 
   setUpSensor(&hi2c1);
+  serialOpen((SerialHandle_t*) &huart2, NULL, 0);
   /* USER CODE END 2 */
 
   /* Init scheduler */
@@ -445,10 +445,9 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
   // USART2 is used for the USB communication with a an external PC
 	if (huart->Instance == USART2) {
-    // The UART peripheral has placed the byte in uartRxByte, put its value into the Rx queue
-		osMessageQueuePut(rxQueueHandle, &uartRxByte, 0, 0);
-    // Tell the UART peripheral that the Nucleo is ready for the next byte
-		HAL_UART_Receive_IT(&huart2, &uartRxByte, 1);
+    uint8_t byte;
+    serialRead(&byte, 1, 0);
+		osMessageQueuePut(rxQueueHandle, &byte, 0, 0);
 	}
 }
 /* USER CODE END 4 */
@@ -540,8 +539,6 @@ void StartRxTask(void *argument)
   uint8_t receivedByte;
   osStatus_t status;
 
-  // Tell the UART peripheral that the Nucleo is ready for the next byte
-  HAL_UART_Receive_IT(&huart2, &uartRxByte, 1);
   printf("Rx started\r\n");
   /* Infinite loop */
   for(;;)
@@ -582,7 +579,7 @@ void StartTxTask(void *argument)
   {
     osDelay(16);
 
-    serialWrite(&huart2, nul, sizeof(nul));
+    serialWrite(nul, sizeof(nul));
 
     osMutexAcquire(csmMTX.mutex, osWaitForever);
     state = csmMTX.csm.state;
@@ -601,7 +598,7 @@ void StartTxTask(void *argument)
       uint8_t packet[4 * 4 + HEADERSIZE];
       bytesToSend = sizeof(packet);
       packMessage(&msg, packet, bytesToSend);
-      serialWrite(&huart2, packet, bytesToSend);
+      serialWrite(packet, bytesToSend);
       HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
     }
   }

@@ -6,9 +6,10 @@
 
 typedef void* SerialHandle_t;
 
-SerialHandle_t serialOpen(const char* port, uint32_t baudRate);
-void serialClose(SerialHandle_t handle);
-int serialRead(SerialHandle_t handle, uint8_t* buffer, size_t bytesToRead, uint32_t timeoutMS);
-uint8_t serialWrite(SerialHandle_t handle, uint8_t* buffer, size_t bytesToWrite);
+uint8_t serialOpen(SerialHandle_t* handle, const char* port, uint32_t baudRate);
+void serialClose();
+int serialRead(uint8_t* buffer, size_t bytesToRead, uint32_t timeoutMS);
+uint8_t serialWrite(uint8_t* buffer, size_t bytesToWrite);
+void flushBuffer();
 
 #endif // _SERIAL_H_
