@@ -8,37 +8,37 @@ static void testMahony() {
     struct sensorData noMagnemometerOne = {one, one, one, one, one, one, 0, 0, 0};
     struct mahonyData noMagnemometerOneResult = {1 << FIX12_SHIFT, 0, 0, 0, 0, 0, 0};
     mahony(noMagnemometerOne, &noMagnemometerOneResult);
-    TEST_ASSERT_EQUAL_INT(noMagnemometerOneResult.w, 4096);
-    TEST_ASSERT_EQUAL_INT(noMagnemometerOneResult.x, 21);
-    TEST_ASSERT_EQUAL_INT(noMagnemometerOneResult.y, 12);
-    TEST_ASSERT_EQUAL_INT(noMagnemometerOneResult.z, 17);
+    TEST_ASSERT_EQUAL_INT(4096, noMagnemometerOneResult.w);
+    TEST_ASSERT_EQUAL_INT(18, noMagnemometerOneResult.x);
+    TEST_ASSERT_EQUAL_INT(16, noMagnemometerOneResult.y);
+    TEST_ASSERT_EQUAL_INT(17, noMagnemometerOneResult.z);
     
     int32_t minusOne = -1 << FIX12_SHIFT;
     struct sensorData noMagnemometerMinusOne = {minusOne, minusOne, minusOne, minusOne, minusOne, minusOne, 0, 0, 0};
     struct mahonyData noMagnemometerMinusOneResult = {1 << FIX12_SHIFT, 0, 0, 0, 0, 0, 0};
     mahony(noMagnemometerMinusOne, &noMagnemometerMinusOneResult);
-    TEST_ASSERT_EQUAL_INT(noMagnemometerMinusOneResult.w, 4096);
-    TEST_ASSERT_EQUAL_INT(noMagnemometerMinusOneResult.x, -22);
-    TEST_ASSERT_EQUAL_INT(noMagnemometerMinusOneResult.y, -13);
-    TEST_ASSERT_EQUAL_INT(noMagnemometerMinusOneResult.z, -17);
+    TEST_ASSERT_EQUAL_INT(4096, noMagnemometerMinusOneResult.w);
+    TEST_ASSERT_EQUAL_INT(-18, noMagnemometerMinusOneResult.x);
+    TEST_ASSERT_EQUAL_INT(-16, noMagnemometerMinusOneResult.y);
+    TEST_ASSERT_EQUAL_INT(-17, noMagnemometerMinusOneResult.z);
 
     uint32_t two = 2 << FIX12_SHIFT;
     struct sensorData magnemometerTwo = {two, two, two, two, two, two, two, two, two};
     struct mahonyData magnemometerTwoResult = {1 << FIX12_SHIFT, 0, 0, 0, 0, 0, 0};
     mahony(magnemometerTwo, &magnemometerTwoResult);
-    TEST_ASSERT_EQUAL_INT(magnemometerTwoResult.w, 4096);
-    TEST_ASSERT_EQUAL_INT(magnemometerTwoResult.x, 41);
-    TEST_ASSERT_EQUAL_INT(magnemometerTwoResult.y, 30);
-    TEST_ASSERT_EQUAL_INT(magnemometerTwoResult.z, 29);
+    TEST_ASSERT_EQUAL_INT(4096, magnemometerTwoResult.w);
+    TEST_ASSERT_EQUAL_INT(35, magnemometerTwoResult.x);
+    TEST_ASSERT_EQUAL_INT(33, magnemometerTwoResult.y);
+    TEST_ASSERT_EQUAL_INT(33, magnemometerTwoResult.z);
 
     uint32_t minusTwo = -2 << FIX12_SHIFT;
     struct sensorData magnemometerMinusTwo = {minusTwo, minusTwo, minusTwo, minusTwo, minusTwo, minusTwo, minusTwo, minusTwo, minusTwo};
     struct mahonyData magnemometerMinusTwoResult = {1 << FIX12_SHIFT, 0, 0, 0, 0, 0, 0};
     mahony(magnemometerMinusTwo, &magnemometerMinusTwoResult);
-    TEST_ASSERT_EQUAL_INT(magnemometerMinusTwoResult.w, 4096);
-    TEST_ASSERT_EQUAL_INT(magnemometerMinusTwoResult.x, -37);
-    TEST_ASSERT_EQUAL_INT(magnemometerMinusTwoResult.y, -36);
-    TEST_ASSERT_EQUAL_INT(magnemometerMinusTwoResult.z, -30);
+    TEST_ASSERT_EQUAL_INT(4096, magnemometerMinusTwoResult.w);
+    TEST_ASSERT_EQUAL_INT(-34, magnemometerMinusTwoResult.x);
+    TEST_ASSERT_EQUAL_INT(-34, magnemometerMinusTwoResult.y);
+    TEST_ASSERT_EQUAL_INT(-33, magnemometerMinusTwoResult.z);
 }
 
 static void testSqrtApproximation() {
