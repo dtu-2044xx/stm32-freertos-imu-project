@@ -2,6 +2,14 @@
 
 static sensorCalibration_t calibration = {0, 0, 0};
 
+void getGyroSample(sensorReading_t* sr) {
+    readGyro(sr);
+}
+
+void getAccelSample(sensorReading_t* sr) {
+    readAccel(sr);
+}
+
 void setCalibration(int32_t x, int32_t y, int32_t z) {
 	calibration.x = x;
 	calibration.y = y;

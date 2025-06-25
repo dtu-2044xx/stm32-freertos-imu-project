@@ -8,6 +8,8 @@
 #define ACCEL_SENSITIVITY_FIXED  48
 #define DEG_TO_RAD 57
 
+void getGyroSample(sensorReading_t* sr);
+void getAccelSample(sensorReading_t* sr);
 void setCalibration(int32_t x, int32_t y, int32_t z);
 void scaleAndCalibrateSensorReading(sensorReading_t* sensorReading);
 

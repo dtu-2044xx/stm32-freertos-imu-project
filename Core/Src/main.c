@@ -436,8 +436,8 @@ static void MX_GPIO_Init(void)
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
   if (GPIO_Pin == GPIO_PIN_10) {
     sensorReading_t reading;
-    readGyro(&reading);
-    readAccel(&reading);
+    getGyroSample(&reading);
+    getAccelSample(&reading);
     osMessageQueuePut(sensorReadingQHandle, &reading, 0, 0);
   }
 }
