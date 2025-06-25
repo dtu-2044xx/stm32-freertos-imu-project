@@ -608,40 +608,6 @@ void StartTxTask(void *argument)
       serialWrite(&huart2, packet, bytesToSend);
       HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
     }
-
-    /*
-    status = osMessageQueueGet(txQueueHandle, &msg, NULL, 1000); 
-    
-    if (status == osErrorTimeout || counter == 3) {
-      counter = 0;
-      serialWrite(&huart2, nul, sizeof(nul));
-      serialWrite(&huart2, fct, sizeof(fct));
-    } else if (status == osOK) {
-      // Calculate packet size
-      uint8_t packet[4 * 4 + HEADERSIZE];
-      bytesToSend = sizeof(packet);
-      // size_t availableFCT = 0;
-      
-      // Wait until enough FCT
-      printf("Tx waiting for FCT\r\n");
-      while (availableFCT*8 < bytesToSend){
-        osMutexAcquire(csmMTX.mutex, osWaitForever);
-        availableFCT = csmMTX.csm.destinationTokens;
-        osMutexRelease(csmMTX.mutex);
-      }
-      
-      // Deduct FCT
-      osMutexAcquire(csmMTX.mutex, osWaitForever);
-      csmMTX.csm.destinationTokens -= bytesToSend/8;
-      osMutexRelease(csmMTX.mutex);
-      
-      // Pack and send message
-      packMessage(&msg, packet, bytesToSend);
-      serialWrite(&huart2, packet, bytesToSend);
-      HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
-      counter++;
-    }
-    */
   }
   /* USER CODE END StartTxTask */
 }
