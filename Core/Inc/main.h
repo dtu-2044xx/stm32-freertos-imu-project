@@ -32,11 +32,24 @@ extern "C" {
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "cmsis_os.h"
-
+#include "sensorFusion.h"
 /* USER CODE END Includes */
 
 /* Exported types ------------------------------------------------------------*/
 /* USER CODE BEGIN ET */
+
+typedef struct {
+	osMessageQueueId_t messageQueueID;
+    osSemaphoreId_t semaphoreID;
+} calibrateSensorArguments_t;
+
+typedef struct {
+    osSemaphoreId_t calibrationSemaphoreID;
+    osMessageQueueId_t sensorReadingQueueID;
+    osMessageQueueId_t transmitterQueueID;
+    osMutexId_t quatMutex;
+    struct mahonyData quat;
+} computeQuaternionsArguments_t;
 
 /* USER CODE END ET */
 

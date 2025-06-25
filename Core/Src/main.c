@@ -470,8 +470,40 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
 void startComputeTask(void *argument)
 {
   /* USER CODE BEGIN 5 */
+  computeQuaternionsArguments_t* arguments = (computeQuaternionsArguments_t*) argument;
   /* Infinite loop */
-  computeQuaternions((computeQuaternionsArguments_t*) argument);
+  osSemaphoreAcquire(arguments->calibrationSemaphoreID, osWaitForever);
+  osStatus_t status;
+  sensorReading_t reading;
+  struct mahonyData md = {1 << FIX12_SHIFT, 0, 0, 0, 0, 0};
+  for(;;) {
+    status = osMessageQueueGet(arguments->sensorReadingQueueID, &reading, NULL, osWaitForever);
+    if (status == osOK) {
+      scaleAndCalibrateSensorReading(&reading);
+
+      //printReadings(reading);
+      struct sensorData sd = {
+        .accelerometerX = reading.ax >> 4,
+        .accelerometerY = reading.ay >> 4,
+        .accelerometerZ = reading.az >> 4,
+        .gyroscopeX = (reading.gx >> 4) / DEG_TO_RAD,
+        .gyroscopeY = (reading.gy >> 4) / DEG_TO_RAD,
+        .gyroscopeZ = (reading.gz >> 4) / DEG_TO_RAD,
+        .magnemometerX = 0 >> 4,
+        .magnemometerY = 0 >> 4,
+        .magnemometerZ = 0 >> 4,
+      };
+      //printSensorData(sd);
+      mahony(sd, &md);
+      //printQuaternion(md);
+      osMutexAcquire(arguments->quatMutex, osWaitForever);
+      arguments->quat.w = md.w;
+      arguments->quat.x = md.x;
+      arguments->quat.y = md.y;
+      arguments->quat.z = md.z;
+      osMutexRelease(arguments->quatMutex);
+    }
+  }
   osThreadExit();
   /* USER CODE END 5 */
 }
@@ -486,7 +518,22 @@ void startComputeTask(void *argument)
 void calibrateSensorTask(void *argument)
 {
   /* USER CODE BEGIN calibrateSensorTask */
-  calibrateSensor((calibrateSensorArguments_t*) argument);
+  calibrateSensorArguments_t* arguments = (calibrateSensorArguments_t*) argument;
+  sensorReading_t reading;
+  int32_t x = 0, y = 0, z = 0;
+  uint8_t q = 6;
+  clearInterruptFlag();
+  for (uint8_t i = 0; i < 1 << q; i++) {
+    if (osMessageQueueGet(arguments->messageQueueID, &reading, NULL, osWaitForever) != osOK) {
+      i--;
+      continue;
+    }
+    x += reading.gx >> q;
+    y += reading.gy >> q;
+    z += reading.gz >> q;
+  }
+  setCalibration(x, y, z);
+  osSemaphoreRelease(arguments->semaphoreID);
   osThreadExit();
   /* Infinite loop */
   /* USER CODE END calibrateSensorTask */
