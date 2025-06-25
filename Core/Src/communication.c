@@ -51,6 +51,16 @@ uint8_t updateStateMachine(CommStateMachine_t *csm, uint8_t byte) {
         }
         break;
 
+    case CMDStart:
+        if (csm->inPacket == 0) {
+            return 2;
+        }
+    
+    case CMDStop:
+    if (csm->inPacket == 0) {
+        return 3;
+    }
+
     case CommHeader:
         if (csm->state == RUNNING) {
             csm->inPacket = 1;

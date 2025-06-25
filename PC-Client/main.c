@@ -5,10 +5,12 @@
 #include "windows.h"
 #include <zmq.h>
 #include "fixedPoint.h"
+#include <string.h>
 
 typedef struct {
   CommStateMachine_t csm;
   HANDLE mutex;
+  uint8_t cmd;
 } CSM_MTX_t;
 
 SerialHandle_t handle;
@@ -28,7 +30,7 @@ void sendQuaternion(float q[]) {
     zmq_send(zmqsocket, q, sizeof(float)*4, 0);
 }
 
-void nonBlockReceiveMessage() {
+void nonBlockReceiveMessage(CSM_MTX_t* csmMTX) {
     char header[32];
     int rc = zmq_recv(zmqsocket, header, sizeof(header), ZMQ_DONTWAIT);
     if (rc == -1) return;
@@ -38,6 +40,15 @@ void nonBlockReceiveMessage() {
         int len = zmq_recv(zmqsocket, msg, sizeof(msg), 0);
         msg[len] = '\0';
         printf("Received command: %s\n", msg);
+        if (strcmp(msg, "stop") == 0) {
+            WaitForSingleObject(csmMTX->mutex, INFINITE);
+            csmMTX->cmd = CMDStop;
+            ReleaseMutex(csmMTX->mutex); 
+        } else if (strcmp(msg, "start") == 0) {
+            WaitForSingleObject(csmMTX->mutex, INFINITE);
+            csmMTX->cmd = CMDStart;
+            ReleaseMutex(csmMTX->mutex); 
+        }
     } else if (strcmp(header, "quaternion") == 0) {
         printf("some other type of message received\n");
     }
@@ -73,15 +84,31 @@ DWORD WINAPI txThread(LPVOID lpParam) {
     CSM_MTX_t* csmMTX = (CSM_MTX_t*) lpParam;
     uint8_t nul[1] = {CommNULL};
     uint8_t fct[1] = {CommFCT};
+    uint8_t cmdStart[1] = {CMDStart};
+    uint8_t cmdStop[1] = {CMDStop};
+    uint8_t cmd = 0x00;
     for (;;) {
         serialWrite(handle, nul, sizeof(nul));
         serialWrite(handle, fct, sizeof(fct));
+        nonBlockReceiveMessage(csmMTX);
+        WaitForSingleObject(csmMTX->mutex, INFINITE);
+        cmd = csmMTX->cmd;
+        csmMTX->cmd = 0;
+        ReleaseMutex(csmMTX->mutex);
+        if (cmd != 0) {
+            if (cmd == CMDStop) {
+                serialWrite(handle, cmdStop, sizeof(cmdStop));
+            } else if (cmd == CMDStart) {
+                serialWrite(handle, cmdStart, sizeof(cmdStart));
+            }
+        }
     }
 }
 
 int main() {
     CSM_MTX_t csmMTX;
     initStateMachine(&csmMTX.csm);
+    csmMTX.cmd = 0x00;
     csmMTX.mutex = CreateMutex(NULL, FALSE, NULL);
     if (csmMTX.mutex == NULL) {
         printf("Could not create mutex, got error: %lu\r\n", GetLastError());

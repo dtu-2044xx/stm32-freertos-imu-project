@@ -36,5 +36,6 @@ void AGWhoAmITest();
 void clearInterruptFlag();
 void readGyro(sensorReading_t *sr);
 void readAccel(sensorReading_t *sr);
+void turnOffSensor();
 
 #endif // _SENSOR_HAL_

@@ -551,8 +551,14 @@ void StartRxTask(void *argument)
 
     if (status == osOK) {
       osMutexAcquire(csmMTX.mutex, osWaitForever);
-      updateStateMachine(&csmMTX.csm, receivedByte);
+      uint8_t res = updateStateMachine(&csmMTX.csm, receivedByte);
       osMutexRelease(csmMTX.mutex);
+
+      if (res == 3) {
+        turnOffSensor();
+      } else if (res == 2) {
+        LSM9DS1Init();
+      }
     }
   }
   /* USER CODE END StartRxTask */

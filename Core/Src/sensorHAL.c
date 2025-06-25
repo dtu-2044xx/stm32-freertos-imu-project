@@ -111,3 +111,21 @@ void readAccel(sensorReading_t *sr) {
 	sr->ay = (int32_t) y;
 	sr->az = (int32_t) z;
 }
+
+void turnOffSensor() {
+	HAL_StatusTypeDef status;
+	uint8_t regVal = 0x00;
+    
+	// Turn off Gyro
+	status = HAL_I2C_Mem_Write(hi2c1, (AG_I2C_ADDR << 1), CTRL_REG1_G, 1, &regVal, 1, HAL_MAX_DELAY);
+	if (status != HAL_OK) {
+		printf("Could not turn off Gyro\r\n");
+		return;
+	}
+	// Turn off Accelerometer
+	status = HAL_I2C_Mem_Write(hi2c1, (AG_I2C_ADDR << 1), CTRL_REG6_XL, 1, &regVal, 1, HAL_MAX_DELAY);
+	if (status != HAL_OK) {
+		printf("Could not turn off Accel\r\n");
+		return;
+	}
+}

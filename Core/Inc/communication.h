@@ -10,6 +10,9 @@
 #define CommFCT     0x7E
 #define CommHeader  0x7D
 
+#define CMDStart   0x7C
+#define CMDStop    0x7B
+
 // Packet format
 #define HEADERSIZE  3
 #define HEADERIDX   0
