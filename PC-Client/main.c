@@ -58,7 +58,7 @@ DWORD WINAPI rxThread(LPVOID lpParam) {
     CSM_MTX_t* csmMTX = (CSM_MTX_t*) lpParam;
     uint8_t bytes[256];
     float fakeAnimation = 0.0f;
-    struct mahonyData q;
+    int32_t q[4];
     size_t lastSendTime = getTimerMS();
     for (;;) {
         int bytesRead = serialRead(handle, bytes, 256, 1);
@@ -66,8 +66,8 @@ DWORD WINAPI rxThread(LPVOID lpParam) {
             WaitForSingleObject(csmMTX->mutex, INFINITE);
             for (int i = 0; i < sizeof(bytes); i++) {
                 if (updateStateMachine(&csmMTX->csm, bytes[i]) == 1) {
-                    unpackQuaternion(csmMTX->csm.rxBuf, &q, 0);
-                    float q2[] = {convert2012ToFloat(q.x), convert2012ToFloat(q.y), convert2012ToFloat(q.z), convert2012ToFloat(q.w)};
+                    unpackQuaternion(csmMTX->csm.rxBuf, q, sizeof(q)/sizeof(int32_t), 0);
+                    float q2[] = {convert2012ToFloat(q[1]), convert2012ToFloat(q[2]), convert2012ToFloat(q[3]), convert2012ToFloat(q[0])};
                     if (getTimerMS() - lastSendTime >= 8) {
                         lastSendTime = getTimerMS();
                         sendQuaternion(q2);

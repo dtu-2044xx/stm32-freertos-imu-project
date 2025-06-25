@@ -130,12 +130,12 @@ static void testQuaternionPayload() {
     uint8_t expected[4 * 4 + HEADERSIZE] = {CommHeader, QUATERNIONS_TYPE, 0x10, 0x01, 0x23, 0x45, 0x67, 0x12, 0x34, 0x56, 0x78, 0x23, 0x45, 0x67, 0x89, 0x34, 0x56, 0x78, 0x90};
     TEST_ASSERT_EQUAL_UINT8_ARRAY(expected, packet, sizeof(expected));
 
-    struct mahonyData q;
-    TEST_ASSERT_EQUAL_UINT8(0, unpackQuaternion(packet, &q, 1));
-    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[0], q.w);
-    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[1], q.x);
-    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[2], q.y);
-    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[3], q.z);
+    int32_t q[4];
+    TEST_ASSERT_EQUAL_UINT8(0, unpackQuaternion(packet, q, sizeof(q)/sizeof(int32_t), 1));
+    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[0], q[0]);
+    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[1], q[1]);
+    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[2], q[2]);
+    TEST_ASSERT_EQUAL_INT32(msg.payload.quaternions[3], q[3]);
 }
 
 void runTestCommunication() {

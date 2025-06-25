@@ -143,25 +143,29 @@ uint8_t packQuaternion(int32_t w, int32_t x, int32_t y, int32_t z, uint8_t *out,
     return packData(in, sizeof(in), out, outLen, QUATERNIONS_TYPE);
 }
 
-uint8_t unpackQuaternion(uint8_t *in, struct mahonyData *out, uint8_t withHeader) {
+uint8_t unpackQuaternion(uint8_t *in, int32_t *out, size_t outLen, uint8_t withHeader) {
+    if (outLen < 4) {
+        return 1;
+    }
+
     uint8_t offset = 0;
     if (withHeader == 1) {
         offset = HEADERSIZE;
     }
 
-   out->w =    ((int32_t)(uint8_t)in[offset + 0]  << 24) |
+   out[0] =    ((int32_t)(uint8_t)in[offset + 0]  << 24) |
                 ((int32_t)(uint8_t)in[offset + 1]  << 16) |
                 ((int32_t)(uint8_t)in[offset + 2]  <<  8) |
                 ((int32_t)(uint8_t)in[offset + 3]  <<  0);
-    out->x =   ((int32_t)(uint8_t)in[offset + 4]  << 24) |
+    out[1] =   ((int32_t)(uint8_t)in[offset + 4]  << 24) |
                 ((int32_t)(uint8_t)in[offset + 5]  << 16) |
                 ((int32_t)(uint8_t)in[offset + 6]  <<  8) |
                 ((int32_t)(uint8_t)in[offset + 7]  <<  0);
-    out->y =   ((int32_t)(uint8_t)in[offset + 8]  << 24) |
+    out[2] =   ((int32_t)(uint8_t)in[offset + 8]  << 24) |
                 ((int32_t)(uint8_t)in[offset + 9]  << 16) |
                 ((int32_t)(uint8_t)in[offset + 10] <<  8) |
                 ((int32_t)(uint8_t)in[offset + 11] <<  0);
-    out->z =   ((int32_t)(uint8_t)in[offset + 12] << 24) |
+    out[3] =   ((int32_t)(uint8_t)in[offset + 12] << 24) |
                 ((int32_t)(uint8_t)in[offset + 13] << 16) |
                 ((int32_t)(uint8_t)in[offset + 14] <<  8) |
                 ((int32_t)(uint8_t)in[offset + 15] <<  0);
