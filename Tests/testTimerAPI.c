@@ -1,5 +1,5 @@
 #include "unity.h"
-#include "timer.h"
+#include "timerAPI.h"
 
 static void testTimer() {
     uint32_t time = getTimerMS();

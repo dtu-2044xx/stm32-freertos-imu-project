@@ -1,4 +1,4 @@
-#include "timer.h"
+#include "timerAPI.h"
 #include "detectPlatform.h"
 
 #if TARGET_PLATFORM == PLATFORM_WINDOWS

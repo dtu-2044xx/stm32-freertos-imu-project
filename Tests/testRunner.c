@@ -1,7 +1,7 @@
 #include "unity.h"
 #include "testCommunication.h"
 #include "testSensorFusion.h"
-#include "testTimerDesktop.h"
+#include "testTimerAPI.h"
 #include "testFixedPoint.h"
 
 void setUp() {}

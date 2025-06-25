@@ -1,7 +1,7 @@
 #include "serialAPI.h"
 #include <stdio.h>
 #include "communication.h"
-#include "timer.h"
+#include "timerAPI.h"
 #include "windows.h"
 #include <zmq.h>
 #include "fixedPoint.h"
