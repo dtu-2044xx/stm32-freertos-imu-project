@@ -48,24 +48,23 @@ DWORD WINAPI rxThread(LPVOID lpParam) {
     uint8_t bytes[256];
     float fakeAnimation = 0.0f;
     struct mahonyData q;
+    size_t lastSendTime = getTimerMS();
     for (;;) {
         int bytesRead = serialRead(handle, bytes, 256, 1);
         if (bytesRead > 0) {
-            //printf("%c",byte);
             WaitForSingleObject(csmMTX->mutex, INFINITE);
             for (int i = 0; i < sizeof(bytes); i++) {
                 if (updateStateMachine(&csmMTX->csm, bytes[i]) == 1) {
-                    printf("Got package\r\n");
                     unpackQuaternion(csmMTX->csm.rxBuf, &q, 0);
                     csmMTX->csm.ownTokens = 32 - csmMTX->csm.ownTokens;
                     float q2[] = {convert2012ToFloat(q.x), convert2012ToFloat(q.y), convert2012ToFloat(q.z), convert2012ToFloat(q.w)};
-                    sendQuaternion(q2);
+                    if (getTimerMS() - lastSendTime >= 8) {
+                        lastSendTime = getTimerMS();
+                        sendQuaternion(q2);
+                    }
                 }
             }
             ReleaseMutex(csmMTX->mutex); 
-        }
-        else {
-            printf("Not received anything\n");
         }
     }
 }
