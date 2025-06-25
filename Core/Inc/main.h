@@ -33,6 +33,7 @@ extern "C" {
 /* USER CODE BEGIN Includes */
 #include "cmsis_os.h"
 #include "sensorFusion.h"
+#include "communication.h"
 /* USER CODE END Includes */
 
 /* Exported types ------------------------------------------------------------*/
@@ -42,6 +43,11 @@ typedef struct {
     osMutexId_t quatMutex;
     struct mahonyData quat;
 } quatMTX_t;
+
+typedef struct {
+  CommStateMachine_t csm;
+  osMutexId_t mutex;
+} CSM_MTX_t;
 
 /* USER CODE END ET */
 

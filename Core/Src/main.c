@@ -24,9 +24,7 @@
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
 #include "ansi.h"
-#include "sensorFusion.h"
 #include "fixedPoint.h"
-#include "communication.h"
 #include "serial.h"
 #include "timer.h"
 #include "sensorAPI.h"
@@ -131,12 +129,12 @@ int _write(int file, char *ptr, int len) {
     return len;
 }
 // Contains the most recently received byte
-uint8_t g_uart_rx_byte;
-typedef struct {
-  CommStateMachine_t csm;
-  osMutexId_t mutex;
-} CSM_MTX_t;
+uint8_t uartRxByte;
+
+// Communication state-machine with mutex
 CSM_MTX_t csmMTX;
+
+// Latest quartenion with mutex
 quatMTX_t quatMTX;
 
 /* USER CODE END 0 */
@@ -187,6 +185,13 @@ int main(void)
   /* Create the mutex(es) */
   /* creation of commStateMTX */
   csmMTX.mutex = osMutexNew(&commStateMTX_attributes);
+  
+  /* creation of Quaternion mutex */
+  quatMTX.quatMutex = osMutexNew(NULL);
+  quatMTX.quat.w = 1;
+  quatMTX.quat.x = 0;
+  quatMTX.quat.y = 0;
+  quatMTX.quat.z = 0;
 
   /* USER CODE BEGIN RTOS_MUTEX */
   /* add mutexes, ... */
@@ -221,11 +226,6 @@ int main(void)
   /* Create the thread(s) */
   /* creation of computeTask */
   
-  quatMTX.quatMutex = osMutexNew(NULL);
-  quatMTX.quat.w = 1;
-  quatMTX.quat.x = 0;
-  quatMTX.quat.y = 0;
-  quatMTX.quat.z = 0;
   computeTaskHandle = osThreadNew(startComputeTask, NULL, &computeTask_attributes);
 
   /* creation of calibrationTask */
@@ -447,10 +447,10 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
   // USART2 is used for the USB communication with a an external PC
 	if (huart->Instance == USART2) {
-    // The UART peripheral has placed the byte in g_uart_rx_byte, put its value into the Rx queue
-		osMessageQueuePut(rxQueueHandle, &g_uart_rx_byte, 0, 0);
+    // The UART peripheral has placed the byte in uartRxByte, put its value into the Rx queue
+		osMessageQueuePut(rxQueueHandle, &uartRxByte, 0, 0);
     // Tell the UART peripheral that the Nucleo is ready for the next byte
-		HAL_UART_Receive_IT(&huart2, &g_uart_rx_byte, 1);
+		HAL_UART_Receive_IT(&huart2, &uartRxByte, 1);
 	}
 }
 /* USER CODE END 4 */
@@ -546,7 +546,7 @@ void StartRxTask(void *argument)
   osStatus_t status;
 
   // Tell the UART peripheral that the Nucleo is ready for the next byte
-  HAL_UART_Receive_IT(&huart2, &g_uart_rx_byte, 1);
+  HAL_UART_Receive_IT(&huart2, &uartRxByte, 1);
   printf("Rx started\r\n");
   /* Infinite loop */
   for(;;)
