@@ -22,7 +22,7 @@ class CircularBuffer {
   }
 }
 
-const buffer = new CircularBuffer(500);
+const buffer = new CircularBuffer(100);
 const output = document.getElementById('output');
 
 window.electronAPI.onUpdateQuaternion((value) => {
