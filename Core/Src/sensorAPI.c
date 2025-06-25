@@ -2,6 +2,10 @@
 
 static sensorCalibration_t calibration = {0, 0, 0};
 
+void setUpSensor(void* handle) {
+    initSensor((handle));
+}
+
 void getGyroSample(sensorReading_t* sr) {
     readGyro(sr);
 }

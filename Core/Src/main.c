@@ -556,7 +556,7 @@ void StartRxTask(void *argument)
       if (res == 3) {
         turnOffSensor();
       } else if (res == 2) {
-        LSM9DS1Init();
+        setUpSensor(&hi2c1);
       }
     }
   }

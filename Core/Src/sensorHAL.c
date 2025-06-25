@@ -5,8 +5,8 @@ static I2C_HandleTypeDef *hi2c1;
 
 static HAL_StatusTypeDef readSensor(uint8_t reg, int16_t *x, int16_t *y, int16_t *z);
 
-void setUpSensor(I2C_HandleTypeDef *hi2c1Value) {
-    hi2c1 = hi2c1Value;
+void initSensor(void *hi2c1Value) {
+    hi2c1 = (I2C_HandleTypeDef*) hi2c1Value;
 	AGWhoAmITest();
     LSM9DS1Init();
 }

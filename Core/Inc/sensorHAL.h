@@ -30,7 +30,7 @@ typedef struct{
     int32_t x, y, z;
 } sensorCalibration_t;
 
-void setUpSensor(I2C_HandleTypeDef *hi2c1Value);
+void initSensor(void *hi2c1Value);
 void LSM9DS1Init();
 void AGWhoAmITest();
 void clearInterruptFlag();
