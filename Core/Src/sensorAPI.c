@@ -14,6 +14,10 @@ void getAccelSample(sensorReading_t* sr) {
     readAccel(sr);
 }
 
+void resetSensorInterrupt() {
+    clearInterruptFlag();
+}
+
 void setCalibration(int32_t x, int32_t y, int32_t z) {
 	calibration.x = x;
 	calibration.y = y;

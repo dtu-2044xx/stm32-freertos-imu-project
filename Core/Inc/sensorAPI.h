@@ -11,6 +11,7 @@
 void setUpSensor(void* handle);
 void getGyroSample(sensorReading_t* sr);
 void getAccelSample(sensorReading_t* sr);
+void resetSensorInterrupt();
 void setCalibration(int32_t x, int32_t y, int32_t z);
 void scaleAndCalibrateSensorReading(sensorReading_t* sensorReading);
 

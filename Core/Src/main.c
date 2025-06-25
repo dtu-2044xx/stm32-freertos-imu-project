@@ -510,7 +510,7 @@ void calibrateSensorTask(void *argument)
   sensorReading_t reading;
   int32_t x = 0, y = 0, z = 0;
   uint8_t q = 6;
-  clearInterruptFlag();
+  resetSensorInterrupt();
   for (uint8_t i = 0; i < 1 << q; i++) {
     if (osMessageQueueGet(sensorReadingQHandle, &reading, NULL, osWaitForever) != osOK) {
       i--;
