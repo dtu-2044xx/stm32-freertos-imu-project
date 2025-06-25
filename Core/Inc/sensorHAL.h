@@ -2,7 +2,7 @@
 #define _SENSOR_HAL_
 
 #include <stdint.h>
-#include "main.h"
+#include "stm32f3xx_hal.h"
 
 #define AG_I2C_ADDR		0x6B
 #define M_I2C_ADDR		0x1E

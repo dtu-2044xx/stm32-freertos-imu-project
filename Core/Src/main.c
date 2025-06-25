@@ -27,7 +27,6 @@
 #include "fixedPoint.h"
 #include "serial.h"
 #include "sensorAPI.h"
-#include "sensorHAL.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
