@@ -1,4 +1,3 @@
-#include <stdint.h>
 #include <stdio.h>
 #include "sensorFusion.h"
 #include "fixedPoint.h"

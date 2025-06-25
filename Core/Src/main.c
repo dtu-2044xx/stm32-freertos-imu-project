@@ -472,8 +472,19 @@ void startComputeTask(void *argument)
   for(;;) {
     status = osMessageQueueGet(sensorReadingQHandle, &reading, NULL, osWaitForever);
     if (status == osOK) {
-      struct sensorData sensorData;
-      scaleAndCalibrateSensorReading(&sensorData, reading);
+      scaleAndCalibrateSensorReading(&reading);
+      struct sensorData sensorData = {
+        .accelerometerX = reading.ax >> FIX16_TO_12_SHIFT,
+        .accelerometerY = reading.ay >> FIX16_TO_12_SHIFT,
+        .accelerometerZ = reading.az >> FIX16_TO_12_SHIFT,
+        .gyroscopeX = reading.gx >> FIX16_TO_12_SHIFT,
+        .gyroscopeY = reading.gy >> FIX16_TO_12_SHIFT,
+        .gyroscopeZ = reading.gz >> FIX16_TO_12_SHIFT,
+        .magnetometerX = 0,
+        .magnetometerY = 0,
+        .magnetometerZ = 0,
+      };
+
       mahony(sensorData, &mahonyData);
       osMutexAcquire(quatMTX.quatMutex, osWaitForever);
       quatMTX.quat.w = mahonyData.w;
