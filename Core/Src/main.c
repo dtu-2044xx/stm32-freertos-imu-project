@@ -554,7 +554,7 @@ void StartRxTask(void *argument)
       osMutexRelease(csmMTX.mutex);
 
       if (res == 3) {
-        turnOffSensor();
+        powerDownSensor();
       } else if (res == 2) {
         setUpSensor(&hi2c1);
       }

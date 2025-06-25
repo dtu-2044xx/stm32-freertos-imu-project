@@ -9,6 +9,7 @@
 #define DEG_TO_RAD 57
 
 void setUpSensor(void* handle);
+void powerDownSensor();
 void getGyroSample(sensorReading_t* sr);
 void getAccelSample(sensorReading_t* sr);
 void resetSensorInterrupt();

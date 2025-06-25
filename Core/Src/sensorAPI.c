@@ -6,6 +6,10 @@ void setUpSensor(void* handle) {
     initSensor((handle));
 }
 
+void powerDownSensor() {
+    turnOffSensor();
+}
+
 void getGyroSample(sensorReading_t* sr) {
     readGyro(sr);
 }
