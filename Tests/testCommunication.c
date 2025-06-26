@@ -3,14 +3,6 @@
 #include "communication.h"
 #include <string.h>
 
-static void testCountOnesInByte() {
-    TEST_ASSERT_EQUAL_UINT8(1, countOnesInByte(1));
-    TEST_ASSERT_EQUAL_UINT8(5, countOnesInByte(47));
-    TEST_ASSERT_EQUAL_UINT8(3, countOnesInByte(22));
-    TEST_ASSERT_EQUAL_UINT8(6, countOnesInByte(159));
-    TEST_ASSERT_EQUAL_UINT8(7, countOnesInByte(254));
-}
-
 static void testInitStateMachine() {
     CommStateMachine_t csm;
     initStateMachine(&csm);
@@ -29,7 +21,7 @@ static void testPrepareNextPac() {
     csm.bytesRead = 4;
     csm.packetSize = 4;
     csm.inPacket = 1;
-    csm.type = LOG_TYPE;
+    csm.type = QUATERNIONS_TYPE;
     prepareNextPac(&csm);
     TEST_ASSERT_EQUAL_UINT8(0, csm.bytesRead);
     TEST_ASSERT_EQUAL_UINT8(0, csm.packetSize);
@@ -103,21 +95,6 @@ static void testPackData() {
     TEST_ASSERT_EQUAL_UINT8_ARRAY(expected1, out1, sizeof(expected1));
 }
 
-static void testUnpackLog() {
-    uint8_t in1[9] = {CommHeader, LOG_TYPE, 0x06, 0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x00};
-    char out[6];
-    TEST_ASSERT_EQUAL_UINT8(0, unpackLog(in1, sizeof(in1), out, sizeof(out), 1));
-    TEST_ASSERT_EQUAL_STRING("Hello", out);
-}
-
-static void testPackLog() {
-    char msg1[] = "Hello";
-    uint8_t packet1[sizeof(msg1)+HEADERSIZE];
-    TEST_ASSERT_EQUAL_UINT8(0, packLog(msg1, sizeof(msg1), packet1, sizeof(packet1)));
-    uint8_t expected1[9] = {CommHeader, LOG_TYPE, 0x06, 0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x00};
-    TEST_ASSERT_EQUAL_UINT8_ARRAY(expected1, packet1, sizeof(expected1));
-}
-
 static void testQuaternionPayload() {
     Message_t msg = {
         .type = QUATERNIONS_TYPE,
@@ -139,12 +116,9 @@ static void testQuaternionPayload() {
 }
 
 void runTestCommunication() {
-    RUN_TEST(testCountOnesInByte);
     RUN_TEST(testInitStateMachine);
     RUN_TEST(testPrepareNextPac);
     RUN_TEST(testUpdateStateMachine);
     RUN_TEST(testPackData);
-    RUN_TEST(testPackLog);
-    RUN_TEST(testUnpackLog);
     RUN_TEST(testQuaternionPayload);
 }

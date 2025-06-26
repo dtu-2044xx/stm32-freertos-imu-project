@@ -1,18 +1,5 @@
 #include "communication.h"
 
-uint8_t countOnesInByte(uint8_t byte)
-{
-    uint8_t count = 0;
-    uint8_t mask = 0x01;
-    for (uint8_t i = 0; i < 8; i++)
-    {
-        if (byte & mask)
-            count++;
-        mask = mask << 1;
-    }
-    return count;
-}
-
 void initStateMachine(CommStateMachine_t *csm) {
     csm->bytesRead = 0;
     csm->inPacket = 0;
@@ -97,29 +84,6 @@ uint8_t packData(uint8_t *in, size_t inLen, uint8_t *out, size_t outLen, PacketT
     }
 
     return 0;
-}
-
-uint8_t unpackLog(uint8_t *in, size_t inLen, char* out, size_t outLen, uint8_t withHeader) {
-    uint8_t offset = 0;
-    if (withHeader == 1) {
-        offset = HEADERSIZE;
-    }
-
-    // Error if out is too small
-    if (outLen < (inLen - offset)) {
-        return 1;
-    }
-
-    size_t dataLen = in[DATALENIDX];
-    for (size_t i=0; i<dataLen; i++) {
-        out[i] = (char) in[i + offset];
-    }
-
-    return 0;
-}
-
-uint8_t packLog(char* in, size_t inLen, uint8_t *out, size_t outLen) {
-    return packData((uint8_t*) in, inLen, out, outLen, LOG_TYPE);
 }
 
 uint8_t packQuaternion(int32_t w, int32_t x, int32_t y, int32_t z, uint8_t *out, size_t outLen) {
