@@ -65,7 +65,7 @@ DWORD WINAPI rxThread(LPVOID lpParam) {
             for (int i = 0; i < sizeof(bytes); i++) {
                 if (updateStateMachine(&csmMTX->csm, bytes[i]) == 1) {
                     unpackQuaternion(csmMTX->csm.rxBuf, q, sizeof(q)/sizeof(int32_t), 0);
-                    float q2[] = {convert2012ToFloat(q[1]), convert2012ToFloat(q[2]), convert2012ToFloat(q[3]), convert2012ToFloat(q[0])};
+                    float q2[] = {convertFixedPointToFloat(q[1]), convertFixedPointToFloat(q[2]), convertFixedPointToFloat(q[3]), convertFixedPointToFloat(q[0])};
                     if (getTimerMS() - lastSendTime >= 8) {
                         lastSendTime = getTimerMS();
                         sendQuaternion(q2);

@@ -126,20 +126,20 @@ void mahony(struct sensorData sensorData, struct mahonyData* mahonyData) {
 }
 
 void printSensorData(struct sensorData sensorData) {
-    printf("AccX (%d): ", sensorData.accelerometerX); printFix2012(sensorData.accelerometerX);
-    printf("    AccY (%d): ", sensorData.accelerometerY); printFix2012(sensorData.accelerometerY);
-    printf("    AccZ (%d): ", sensorData.accelerometerZ); printFix2012(sensorData.accelerometerZ);
-    printf("\n\rGyroX (%d): ", sensorData.gyroscopeX); printFix2012(sensorData.gyroscopeX);
-    printf("    GyroY (%d): ", sensorData.gyroscopeY); printFix2012(sensorData.gyroscopeY);
-    printf("    GyroZ (%d): ", sensorData.gyroscopeZ); printFix2012(sensorData.gyroscopeZ);
+    printf("AccX (%d): ", sensorData.accelerometerX); printFix(sensorData.accelerometerX);
+    printf("    AccY (%d): ", sensorData.accelerometerY); printFix(sensorData.accelerometerY);
+    printf("    AccZ (%d): ", sensorData.accelerometerZ); printFix(sensorData.accelerometerZ);
+    printf("\n\rGyroX (%d): ", sensorData.gyroscopeX); printFix(sensorData.gyroscopeX);
+    printf("    GyroY (%d): ", sensorData.gyroscopeY); printFix(sensorData.gyroscopeY);
+    printf("    GyroZ (%d): ", sensorData.gyroscopeZ); printFix(sensorData.gyroscopeZ);
     printf("\n\r");
 }
 
 void printQuaternion(struct mahonyData mahonyData) {
-    printf("w (%d): ", mahonyData.w); printFix2012(mahonyData.w);
-    printf("    x (%d): ", mahonyData.x); printFix2012(mahonyData.x);
-    printf("    y (%d): ", mahonyData.y); printFix2012(mahonyData.y);
-    printf("    z (%d): ", mahonyData.z); printFix2012(mahonyData.z);
+    printf("w (%d): ", mahonyData.w); printFix(mahonyData.w);
+    printf("    x (%d): ", mahonyData.x); printFix(mahonyData.x);
+    printf("    y (%d): ", mahonyData.y); printFix(mahonyData.y);
+    printf("    z (%d): ", mahonyData.z); printFix(mahonyData.z);
     printf("\n\r");
 }
 
