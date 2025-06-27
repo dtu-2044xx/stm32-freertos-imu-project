@@ -484,12 +484,12 @@ void startComputeTask(void *argument)
     if (status == osOK) {
       scaleAndCalibrateSensorReading(&reading);
       struct sensorData sensorData = {
-        .accelerometerX = reading.ax >> FIX16_TO_12_SHIFT,
-        .accelerometerY = reading.ay >> FIX16_TO_12_SHIFT,
-        .accelerometerZ = reading.az >> FIX16_TO_12_SHIFT,
-        .gyroscopeX = reading.gx >> FIX16_TO_12_SHIFT,
-        .gyroscopeY = reading.gy >> FIX16_TO_12_SHIFT,
-        .gyroscopeZ = reading.gz >> FIX16_TO_12_SHIFT,
+        .accelerometerX = reading.ax,
+        .accelerometerY = reading.ay,
+        .accelerometerZ = reading.az,
+        .gyroscopeX = reading.gx,
+        .gyroscopeY = reading.gy,
+        .gyroscopeZ = reading.gz,
         .magnetometerX = 0,
         .magnetometerY = 0,
         .magnetometerZ = 0,
@@ -527,11 +527,18 @@ void calibrateSensorTask(void *argument)
       i--;
       continue;
     }
-    x += reading.gx >> q;
-    y += reading.gy >> q;
-    z += reading.gz >> q;
+    x += reading.gx;
+    y += reading.gy;
+    z += reading.gz;
   }
-  setCalibration(x, y, z);
+  x >>= q;
+  y >>= q;
+  z >>= q;
+  reading.gx = x;
+  reading.gy = y;
+  reading.gz = z;
+  scaleAndCalibrateSensorReading(&reading);
+  setCalibration(reading.gx, reading.gy, reading.gz);
   osSemaphoreRelease(calibrationSemaphoreHandle);
   osThreadExit();
   /* Infinite loop */
@@ -613,7 +620,7 @@ void StartTxTask(void *argument)
       if (serialWrite(packet, bytesToSend) == 0) {
         // Wait until the bytes have been sent
         osSemaphoreAcquire(txSema, osWaitForever);
-        HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
+      HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
       }
     }
   }

@@ -4,8 +4,8 @@
 #include <stdint.h>
 #include "sensorHal.h"
 
-#define GYRO_SENSITIVITY_FIXED  1147
-#define ACCEL_SENSITIVITY_FIXED  48
+#define GYRO_SENSITIVITY 57
+#define ACCEL_SENSITIVITY_FIXED 1366
 #define DEG_TO_RAD 57
 
 void setUpSensor(void* handle);

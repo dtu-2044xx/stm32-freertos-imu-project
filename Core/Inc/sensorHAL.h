@@ -19,12 +19,12 @@
 #define OUT_X_L_G		0x18
 #define OUT_X_L_A      0x28
 
-/// @brief A sensor reading in 16.16 fixed point
+/// @brief A sensor reading as a normal integer
 typedef struct{
 	int32_t gx, gy, gz, ax, ay, az;
 } sensorReading_t;
 
-/// @brief A sensor calibration struct in 16.16 fixed point
+/// @brief A sensor calibration struct in 20.12 fixed point
 typedef struct{
     int32_t x, y, z;
 } sensorCalibration_t;

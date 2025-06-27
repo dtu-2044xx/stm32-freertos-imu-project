@@ -1,4 +1,5 @@
 #include "sensorAPI.h"
+#include "fixedPoint.h"
 
 static sensorCalibration_t calibration = {0, 0, 0};
 
@@ -29,11 +30,11 @@ void setCalibration(int32_t x, int32_t y, int32_t z) {
 }
 
 void scaleAndCalibrateSensorReading(sensorReading_t* sensorReading) {
-    sensorReading->gx = (sensorReading->gx * GYRO_SENSITIVITY_FIXED - calibration.x) / DEG_TO_RAD;
-    sensorReading->gy = (sensorReading->gy * GYRO_SENSITIVITY_FIXED - calibration.y) / DEG_TO_RAD;
-    sensorReading->gz = (sensorReading->gz * GYRO_SENSITIVITY_FIXED - calibration.z) / DEG_TO_RAD;
+    sensorReading->gx = (sensorReading->gx << FIX12_SHIFT) / GYRO_SENSITIVITY / DEG_TO_RAD - calibration.x;
+    sensorReading->gy = (sensorReading->gy << FIX12_SHIFT) / GYRO_SENSITIVITY / DEG_TO_RAD - calibration.y;
+    sensorReading->gz = (sensorReading->gz << FIX12_SHIFT) / GYRO_SENSITIVITY / DEG_TO_RAD - calibration.z;
 
-    sensorReading->ax *= ACCEL_SENSITIVITY_FIXED;
-    sensorReading->ay *= ACCEL_SENSITIVITY_FIXED;
-    sensorReading->az *= ACCEL_SENSITIVITY_FIXED;
+    sensorReading->ax /= ACCEL_SENSITIVITY_FIXED;
+    sensorReading->ay /= ACCEL_SENSITIVITY_FIXED;
+    sensorReading->az /= ACCEL_SENSITIVITY_FIXED;
 }
