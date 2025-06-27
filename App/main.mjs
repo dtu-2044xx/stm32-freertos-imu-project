@@ -72,10 +72,6 @@ ipcMain.on('send-command', (_event, cmd) => {
     sendCommand(cmd)
 })
 
-ipcMain.on('restart-pc-client', () => {
-    stopPCClient();
-    setTimeout(startPCClient, 300);
-})
 
 ipcMain.on('preload-loaded', (event, message) => {
     console.log(`[MAIN PROCESS] Message from preload.mjs: ${message}`);
