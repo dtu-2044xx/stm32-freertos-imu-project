@@ -34,7 +34,7 @@ void scaleAndCalibrateSensorReading(sensorReading_t* sensorReading) {
     sensorReading->gy = (sensorReading->gy << FIX12_SHIFT) / GYRO_SENSITIVITY / DEG_TO_RAD - calibration.y;
     sensorReading->gz = (sensorReading->gz << FIX12_SHIFT) / GYRO_SENSITIVITY / DEG_TO_RAD - calibration.z;
 
-    sensorReading->ax /= ACCEL_SENSITIVITY_FIXED;
-    sensorReading->ay /= ACCEL_SENSITIVITY_FIXED;
-    sensorReading->az /= ACCEL_SENSITIVITY_FIXED;
+    sensorReading->ax = (sensorReading->ax << FIX12_SHIFT) / ACCEL_SENSITIVITY;
+    sensorReading->ay = (sensorReading->ay << FIX12_SHIFT) / ACCEL_SENSITIVITY;
+    sensorReading->az = (sensorReading->az << FIX12_SHIFT) / ACCEL_SENSITIVITY;
 }
