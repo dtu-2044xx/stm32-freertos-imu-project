@@ -102,6 +102,9 @@ osSemaphoreId_t calibrationSemaphoreHandle;
 const osSemaphoreAttr_t calibrationSemaphore_attributes = {
   .name = "calibrationSemaphore"
 };
+
+osSemaphoreId_t txSema;
+
 /* USER CODE BEGIN PV */
 
 /* USER CODE END PV */
@@ -201,6 +204,7 @@ int main(void)
 
   /* USER CODE BEGIN RTOS_SEMAPHORES */
   /* add semaphores, ... */
+  txSema = osSemaphoreNew(1, 0, NULL);
   /* USER CODE END RTOS_SEMAPHORES */
 
   /* USER CODE BEGIN RTOS_TIMERS */
@@ -450,6 +454,14 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
 		osMessageQueuePut(rxQueueHandle, &byte, 0, 0);
 	}
 }
+
+void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart) {
+  // USART2 is used for the USB communication with a an external PC
+	if (huart->Instance == USART2) {
+    // Release this semaphore to let the Tx task know that the bytes were sent
+    osSemaphoreRelease(txSema);
+  }
+}
 /* USER CODE END 4 */
 
 /* USER CODE BEGIN Header_startComputeTask */
@@ -598,8 +610,11 @@ void StartTxTask(void *argument)
       uint8_t packet[4 * 4 + HEADERSIZE];
       bytesToSend = sizeof(packet);
       packMessage(&msg, packet, bytesToSend);
-      serialWrite(packet, bytesToSend);
-      HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
+      if (serialWrite(packet, bytesToSend) == 0) {
+        // Wait until the bytes have been sent
+        osSemaphoreAcquire(txSema, osWaitForever);
+        HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
+      }
     }
   }
   /* USER CODE END StartTxTask */

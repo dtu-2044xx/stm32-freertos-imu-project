@@ -13,7 +13,7 @@ uint8_t serialOpen(SerialHandle_t* handle, const char* port, uint32_t baudRate) 
 }
 
 uint8_t serialWrite(uint8_t* buffer, size_t bytesToWrite) {
-	HAL_StatusTypeDef status = HAL_UART_Transmit(uartHandle, buffer, bytesToWrite, HAL_MAX_DELAY);
+	HAL_StatusTypeDef status = HAL_UART_Transmit_IT(uartHandle, buffer, bytesToWrite);
 	
 	if (status == HAL_OK) return 0;
 	else return 2;
