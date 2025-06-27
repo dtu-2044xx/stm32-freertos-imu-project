@@ -55,7 +55,6 @@ void nonBlockReceiveMessage(CSM_MTX_t* csmMTX) {
 DWORD WINAPI rxThread(LPVOID lpParam) {
     CSM_MTX_t* csmMTX = (CSM_MTX_t*) lpParam;
     uint8_t bytes[256];
-    float fakeAnimation = 0.0f;
     int32_t q[4];
     size_t lastSendTime = getTimerMS();
     for (;;) {
