@@ -597,9 +597,12 @@ void StartTxTask(void *argument)
   for(;;)
   {
     osDelay(16);
-
-    serialWrite(nul, sizeof(nul));
-
+    
+    
+    if (serialWrite(nul, sizeof(nul)) == 0) {
+      osSemaphoreAcquire(txSema, osWaitForever);
+    }
+    
     osMutexAcquire(csmMTX.mutex, osWaitForever);
     state = csmMTX.csm.state;
     osMutexRelease(csmMTX.mutex);
