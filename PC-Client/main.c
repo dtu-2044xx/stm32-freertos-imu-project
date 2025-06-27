@@ -74,6 +74,10 @@ DWORD WINAPI rxThread(LPVOID lpParam) {
                 }
             }
             ReleaseMutex(csmMTX->mutex); 
+        } else {
+            WaitForSingleObject(csmMTX->mutex, INFINITE);
+            initStateMachine(&csmMTX->csm);
+            ReleaseMutex(csmMTX->mutex); 
         }
     }
 }

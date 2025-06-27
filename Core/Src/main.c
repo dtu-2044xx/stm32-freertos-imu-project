@@ -560,9 +560,13 @@ void StartRxTask(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    status = osMessageQueueGet(rxQueueHandle, &receivedByte, NULL, osWaitForever);
+    status = osMessageQueueGet(rxQueueHandle, &receivedByte, NULL, 2000);
 
-    if (status == osOK) {
+    if (status == osErrorTimeout) {
+      osMutexAcquire(csmMTX.mutex, osWaitForever);
+      initStateMachine(&csmMTX.csm);
+      osMutexRelease(csmMTX.mutex);
+    } else if (status == osOK) {
       osMutexAcquire(csmMTX.mutex, osWaitForever);
       uint8_t res = updateStateMachine(&csmMTX.csm, receivedByte);
       osMutexRelease(csmMTX.mutex);
