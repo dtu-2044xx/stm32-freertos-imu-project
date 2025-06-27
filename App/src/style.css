@@ -69,3 +69,15 @@ textarea#cli {
     outline: none;
     scrollbar-width: none;
 }
+
+#restartBtn {
+    border: none;
+    font-size: 12px;
+    padding:5px;
+    background-color: rgb(240, 240, 240);
+    cursor: pointer
+}
+
+#restartBtn:hover {
+    background-color: rgb(230, 230, 230)
+}

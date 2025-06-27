@@ -22,13 +22,19 @@
       <div id="sidebar">
           <div id="output-title">MCU Output</div>
           <textarea id="output" readonly></textarea>
-      </div>
+        </div>
     </div>
-
+    
     <textarea id="cli" placeholder="Type here..."></textarea>
+    <button id="restartBtn">Restart PC-Client</button>
     <script type="module" src="./src/threeRenderer.mjs"></script>
     <script type="module" src="./src/sidebar.mjs"></script>
     <script type="module" src="./src/cli.mjs"></script>
     <script type="module" src="./src/dataRateCounter.mjs"></script>
+    <script>
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            window.electronAPI.restartPCClient();
+        });
+    </script>
 </body>
 </html>
