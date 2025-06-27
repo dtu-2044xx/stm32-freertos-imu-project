@@ -28,10 +28,10 @@ void sendQuaternion(float q[]) {
     zmq_send(zmqsocket, q, sizeof(float)*4, 0);
 }
 
-void nonBlockReceiveMessage(CSM_MTX_t* csmMTX) {
+uint8_t nonBlockReceiveMessage(CSM_MTX_t* csmMTX) {
     char header[32];
     int rc = zmq_recv(zmqsocket, header, sizeof(header), ZMQ_DONTWAIT);
-    if (rc == -1) return;
+    if (rc == -1) return 0;
 
     if(strcmp(header, "command") == 0) {
         char msg[256];
@@ -50,6 +50,8 @@ void nonBlockReceiveMessage(CSM_MTX_t* csmMTX) {
     } else if (strcmp(header, "quaternion") == 0) {
         printf("some other type of message received\n");
     }
+
+    return 1;
 }
 
 DWORD WINAPI rxThread(LPVOID lpParam) {
@@ -84,16 +86,17 @@ DWORD WINAPI txThread(LPVOID lpParam) {
     uint8_t cmd = 0x00;
     for (;;) {
         serialWrite(nul, sizeof(nul));
-        nonBlockReceiveMessage(csmMTX);
-        WaitForSingleObject(csmMTX->mutex, INFINITE);
-        cmd = csmMTX->cmd;
-        csmMTX->cmd = 0;
-        ReleaseMutex(csmMTX->mutex);
-        if (cmd != 0) {
-            if (cmd == CMDStop) {
-                serialWrite(cmdStop, sizeof(cmdStop));
-            } else if (cmd == CMDStart) {
-                serialWrite(cmdStart, sizeof(cmdStart));
+        if (nonBlockReceiveMessage(csmMTX)) {
+            WaitForSingleObject(csmMTX->mutex, INFINITE);
+            cmd = csmMTX->cmd;
+            csmMTX->cmd = 0;
+            ReleaseMutex(csmMTX->mutex);
+            if (cmd != 0) {
+                if (cmd == CMDStop) {
+                    serialWrite(cmdStop, sizeof(cmdStop));
+                } else if (cmd == CMDStart) {
+                    serialWrite(cmdStart, sizeof(cmdStart));
+                }
             }
         }
         sleepFor(8);
