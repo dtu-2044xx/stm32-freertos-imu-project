@@ -2,11 +2,6 @@
 #include "sensorFusion.h"
 #include "fixedPoint.h"
 
-#define sampleFrequency 119
-
-/// @brief Modifies the provided mahonyData using the Mahony algorithm on the sensorData and the existing mahonyData
-/// @param sensorData Data from the sensor in 20.12 fixed point
-/// @param mahonyData Result of the previous run of the Mahony Algorithm in 20.12 fixed point
 void mahony(struct sensorData sensorData, struct mahonyData* mahonyData) {
     int32_t twoKp = (1 << FIX12_SHIFT) / 5; // 2 * proportional gain (Kp)
     volatile int32_t twoKi = 0;             // 2 * integral gain (Ki)
@@ -143,9 +138,6 @@ void printQuaternion(struct mahonyData mahonyData) {
     printf("\n\r");
 }
 
-/// @brief Returns an approximation of the square root of a fixed point number. Based upon https://en.wikipedia.org/wiki/Newton%27s_method#Use_of_Newton's_method_to_compute_square_roots
-/// @param a A fixed point number
-/// @return sqrt(a)
 int32_t sqrtApproximation(int32_t a) {
     if (!a) return 0;
     int32_t x_n = 1 << FIX12_SHIFT;

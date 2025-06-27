@@ -68,7 +68,7 @@ void AGWhoAmITest() {
 	else printf("The values DO NOT match\r\n");
 }
 
-/// Clear interrupt flag from the sensor by performing a read. This is useful in cases where a sample has been made before a task has started.
+// Clear interrupt flag from the sensor by performing a read. This is useful in cases where a sample has been made before a task has started.
 void clearInterruptFlag() {
 	uint8_t buf[1];
 	HAL_I2C_Mem_Read(hi2c1, (AG_I2C_ADDR << 1), OUT_X_L_G, 1, buf, 1, HAL_MAX_DELAY);
