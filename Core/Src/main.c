@@ -23,7 +23,6 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
-#include "ansi.h"
 #include "fixedPoint.h"
 #include "serialAPI.h"
 #include "sensorAPI.h"
@@ -172,7 +171,6 @@ int main(void)
   /* USER CODE BEGIN 2 */
   initStateMachine(&csmMTX.csm);
 
-  clrscr();
   printf("Wait until sensor has started\r\n");
   HAL_Delay(500);
   printf("Done waiting\r\n");
