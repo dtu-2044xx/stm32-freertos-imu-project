@@ -16,15 +16,13 @@ void LSM9DS1Init() {
 	uint8_t regVal;
     
 	// Configure Gyro with ODR = 119Hz and FS = +/- 500 dps
-	regVal = 0x48;
-	regVal &= 0b00011111;
-	regVal |= 0b01100000;
+	regVal = 0b01101000;
 	status = HAL_I2C_Mem_Write(hi2c1, (AG_I2C_ADDR << 1), CTRL_REG1_G, 1, &regVal, 1, HAL_MAX_DELAY);
 	if (status != HAL_OK) {
 		printf("Could not configure Gyro\r\n");
 		return;
 	}
-	// Configure Accel with ODR = 119Hz and FS = +/- 2g
+	// Configure Accel with ODR = 119Hz and FS = +/- 16g
 	status = HAL_I2C_Mem_Write(hi2c1, (AG_I2C_ADDR << 1), CTRL_REG6_XL, 1, &regVal, 1, HAL_MAX_DELAY);
 	if (status != HAL_OK) {
 		printf("Could not configure Accel\r\n");
@@ -42,13 +40,6 @@ void LSM9DS1Init() {
 	status = HAL_I2C_Mem_Write(hi2c1, (AG_I2C_ADDR << 1), INT1_CTRL, 1, &regVal, 1, HAL_MAX_DELAY);
 	if (status != HAL_OK) {
 		printf("Could not configure gyro interrupt\r\n");
-		return;
-	}
-	// FIFO config
-	regVal = 0x00;
-	status = HAL_I2C_Mem_Write(hi2c1, (AG_I2C_ADDR << 1), CTRL_REG9, 1, &regVal, 1, HAL_MAX_DELAY);
-	if (status != HAL_OK) {
-		printf("Could not enable FIFO\r\n");
 		return;
 	}
 	printf("LSM9DS1 successfully configured\r\n");

@@ -15,7 +15,6 @@
 #define CTRL_REG6_XL	0x20
 #define INT1_CTRL		0x0C
 #define CTRL_REG8		0x22
-#define CTRL_REG9		0x23
 
 #define OUT_X_L_G		0x18
 #define OUT_X_L_A      0x28
